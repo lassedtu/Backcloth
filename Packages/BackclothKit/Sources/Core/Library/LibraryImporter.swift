@@ -64,6 +64,68 @@ public struct LibraryImporter: Sendable {
         return result
     }
 
+    /// Adds a downloaded file to the library with its online source.
+    ///
+    /// If the library has the provider item already, the method returns that
+    /// wallpaper. If the library has a file with the same contents, the method
+    /// adds the source to that wallpaper when it has none, and returns it.
+    /// In all other cases it moves the file into the library folder.
+    ///
+    /// - Parameters:
+    ///   - file: The downloaded file. The method moves or deletes it.
+    ///   - fileName: The file name to use in the library folder.
+    ///   - source: The online source. The method ignores its `wallpaperID`.
+    /// - Returns: The wallpaper in the library.
+    /// - Throws: `ImportError.unreadableImage`, a file system error or a `DatabaseError`.
+    public func importDownloaded(file: URL, fileName: String, source: WallpaperSource) throws -> Wallpaper {
+        defer { try? FileManager.default.removeItem(at: file) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        let known = try database.writer.read { db -> Wallpaper? in
+            let sourceRow = try WallpaperSource
+                .filter(Column("provider") == source.provider && Column("providerItemID") == source.providerItemID)
+                .fetchOne(db)
+            return try sourceRow.flatMap { try Wallpaper.fetchOne(db, key: $0.wallpaperID) }
+        }
+        if let known { return known }
+
+        let hash = try Self.sha256(of: file)
+        let sameFile = try database.writer.read { db in
+            try Wallpaper.filter(Wallpaper.Columns.fileHash == hash).fetchOne(db)
+        }
+        if let sameFile, let id = sameFile.id {
+            try database.writer.write { db in
+                if try WallpaperSource.fetchOne(db, key: id) == nil {
+                    var row = source
+                    row.wallpaperID = id
+                    try row.insert(db)
+                }
+            }
+            return sameFile
+        }
+
+        let info = try ImageInfo(url: file)
+        let destination = Self.freeURL(for: fileName, in: folder)
+        try FileManager.default.moveItem(at: file, to: destination)
+        let size = try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        do {
+            return try database.writer.write { db in
+                var wallpaper = Wallpaper(
+                    filePath: destination.path, fileHash: hash, width: info.width, height: info.height,
+                    fileSize: Int64(size), format: info.format
+                )
+                try wallpaper.insert(db)
+                var row = source
+                row.wallpaperID = wallpaper.id!
+                try row.insert(db)
+                return wallpaper
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+    }
+
     /// Imports one file.
     ///
     /// - Returns: The new wallpaper, or `nil` if the file is a duplicate.
