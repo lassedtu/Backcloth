@@ -11,7 +11,9 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
     @Binding var selection: Set<ID>
     /// Loads the images of the tiles.
     let images: TileImageLoader
-    /// Called on a double-click or the Return key.
+    /// Called on a double-click or the Space key, to show the tiles full screen.
+    var onView: (Set<ID>) -> Void = { _ in }
+    /// Called on the Return key.
     var onOpen: (Set<ID>) -> Void = { _ in }
     /// Called on Command-Delete.
     var onDelete: (Set<ID>) -> Void = { _ in }
@@ -97,11 +99,7 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
             collectionView.onOpen = { [weak self] in self?.callWithSelection { $0.onOpen } }
             collectionView.onDelete = { [weak self] in self?.callWithSelection { $0.onDelete } }
             collectionView.onToggleFavorite = { [weak self] in self?.callWithSelection { $0.onToggleFavorite } }
-            collectionView.onQuickLook = { [weak self] in
-                guard let self, let parent else { return }
-                self.syncSelectionFromView()
-                QuickLook.shared.toggle(self.orderedSelection(parent).compactMap(\.fileURL))
-            }
+            collectionView.onView = { [weak self] in self?.callWithSelection { $0.onView } }
             collectionView.onMenu = { [weak self] in
                 guard let self else { return nil }
                 self.syncSelectionFromView()
@@ -179,10 +177,6 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
             )
         }
 
-        private func orderedSelection(_ parent: TileGrid) -> [Tile<ID>] {
-            parent.tiles.filter { parent.selection.contains($0.id) }
-        }
-
         private func callWithSelection(_ handler: (TileGrid) -> (Set<ID>) -> Void) {
             syncSelectionFromView()
             guard let parent, !parent.selection.isEmpty else { return }
@@ -234,7 +228,7 @@ final class GridCollectionView: NSCollectionView {
     var onOpen: (() -> Void)?
     var onDelete: (() -> Void)?
     var onToggleFavorite: (() -> Void)?
-    var onQuickLook: (() -> Void)?
+    var onView: (() -> Void)?
     var onMenu: (() -> NSMenu?)?
 
     override func keyDown(with event: NSEvent) {
@@ -245,7 +239,7 @@ final class GridCollectionView: NSCollectionView {
         case (51, _) where flags.contains(.command), (117, _) where flags.contains(.command):
             onDelete?()
         case (49, _):
-            onQuickLook?()
+            onView?()
         case (_, "."?) where flags.isDisjoint(with: [.command, .control, .option]):
             onToggleFavorite?()
         default:
@@ -257,7 +251,7 @@ final class GridCollectionView: NSCollectionView {
         super.mouseDown(with: event)
         if event.clickCount == 2,
            indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil {
-            onOpen?()
+            onView?()
         }
     }
 

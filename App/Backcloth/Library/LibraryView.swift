@@ -54,6 +54,7 @@ struct LibraryView: View {
                     tiles: wallpapers.map { tile(for: $0, current: current) },
                     selection: $selection,
                     images: model.tileImages,
+                    onView: { ids in view(ids, in: wallpapers) },
                     onOpen: { ids in
                         if ids.count == 1, let wallpaper = ids.first.flatMap({ store.wallpapersByID[$0] }) {
                             model.setWallpaper(wallpaper)
@@ -86,8 +87,12 @@ struct LibraryView: View {
         .inspector(isPresented: $showsInspector) {
             WallpaperInspector(
                 wallpapers: wallpapers.filter { $0.id.map(selection.contains) ?? false },
-                collectionID: collectionID
-            ) { pendingDeletion = $0 }
+                collectionID: collectionID,
+                onView: { wallpaper in
+                    if let id = wallpaper.id { view([id], in: wallpapers) }
+                },
+                onDelete: { pendingDeletion = $0 }
+            )
             .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
         }
         .toolbar {
@@ -131,6 +136,14 @@ struct LibraryView: View {
             selection = [id]
             model.librarySelectionRequest = nil
         }
+    }
+
+    /// Opens the viewer. One selected wallpaper opens in the full list, so the
+    /// arrow keys browse the grid. Many selected wallpapers open on their own.
+    private func view(_ ids: Set<Int64>, in list: [Wallpaper]) {
+        let items = ids.count > 1 ? list.filter { $0.id.map(ids.contains) ?? false } : list
+        let start = ids.count > 1 ? 0 : items.firstIndex { $0.id == ids.first } ?? 0
+        model.view(items.map { ViewerItem(content: .library($0)) }, at: start)
     }
 
     private func resolve(_ ids: Set<Int64>) -> [Wallpaper] {
@@ -222,8 +235,8 @@ struct LibraryView: View {
                 })
                 items.append(submenu)
             }
-            items.append(ClosureMenuItem("Quick Look", symbol: "eye", key: " ") {
-                QuickLook.shared.show([wallpaper.fileURL])
+            items.append(ClosureMenuItem("View Full Screen", symbol: "arrow.up.left.and.arrow.down.right", key: " ") {
+                if let id = wallpaper.id { view([id], in: self.wallpapers) }
             })
             items.append(.separator())
         }

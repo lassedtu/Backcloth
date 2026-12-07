@@ -109,6 +109,16 @@ private struct SingleRemoteDetail: View {
     }
 
     private var previewImage: some View {
+        Button {
+            model.view([ViewerItem(content: .online(item))])
+        } label: {
+            previewContent
+        }
+        .buttonStyle(.plain)
+        .help("View full screen")
+    }
+
+    private var previewContent: some View {
         ZStack {
             Rectangle().fill(.quaternary)
             if let image = preview ?? thumbnail {

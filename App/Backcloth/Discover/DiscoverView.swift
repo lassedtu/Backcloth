@@ -79,6 +79,7 @@ struct DiscoverView: View {
                 tiles: discover.items.map(tile),
                 selection: $selection,
                 images: model.tileImages,
+                onView: { ids in view(ids) },
                 onOpen: { ids in
                     if ids.count == 1, let item = item(ids.first) { model.setWallpaper(item) }
                 },
@@ -103,6 +104,14 @@ struct DiscoverView: View {
                 }
             }
         }
+    }
+
+    /// Opens the viewer, like `LibraryView` does.
+    private func view(_ ids: Set<String>) {
+        let list = discover.items
+        let items = ids.count > 1 ? list.filter { ids.contains($0.id) } : list
+        let start = ids.count > 1 ? 0 : items.firstIndex { $0.id == ids.first } ?? 0
+        model.view(items.map { ViewerItem(content: .online($0)) }, at: start)
     }
 
     private func item(_ id: String?) -> RemoteWallpaper? {
@@ -145,6 +154,9 @@ struct DiscoverView: View {
 
         if items.count == 1, let item = items.first {
             entries.append(ClosureMenuItem("Set as Wallpaper", symbol: "desktopcomputer", key: "\r") { model.setWallpaper(item) })
+            entries.append(ClosureMenuItem("View Full Screen", symbol: "arrow.up.left.and.arrow.down.right", key: " ") {
+                view([item.id])
+            })
             if let wallpaper = model.libraryWallpaper(for: item) {
                 entries.append(ClosureMenuItem("Show in Library", symbol: "photo.on.rectangle") { model.reveal(wallpaper) })
             }

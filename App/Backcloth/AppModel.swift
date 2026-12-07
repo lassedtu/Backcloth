@@ -154,6 +154,26 @@ final class AppModel {
         }
     }
 
+    /// Shows pictures in the full-screen viewer.
+    func view(_ items: [ViewerItem], at index: Int = 0) {
+        FullScreenViewer.shared.show(items, at: index, model: self)
+    }
+
+    /// Sets the wallpaper of a viewer item. Downloads an online item first.
+    func setWallpaper(_ item: ViewerItem) {
+        switch item.content {
+        case .library(let wallpaper): setWallpaper(wallpaper)
+        case .online(let remote): setWallpaper(remote)
+        }
+    }
+
+    /// Toggles the favorite mark of a viewer item. Online items have no favorite mark.
+    func toggleFavorite(_ item: ViewerItem) {
+        if case .library(let wallpaper) = item.content, let id = wallpaper.id {
+            toggleFavorite([id])
+        }
+    }
+
     /// Opens the library and selects a wallpaper.
     func reveal(_ wallpaper: Wallpaper) {
         librarySelectionRequest = wallpaper.id

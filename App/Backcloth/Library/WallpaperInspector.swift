@@ -6,13 +6,15 @@ struct WallpaperInspector: View {
     let wallpapers: [Wallpaper]
     /// The collection that the grid shows, or `nil`.
     let collectionID: Int64?
+    /// Called when the user clicks the preview.
+    let onView: (Wallpaper) -> Void
     /// Called when the user asks to delete wallpapers.
     let onDelete: ([Wallpaper]) -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
         if wallpapers.count == 1, let wallpaper = wallpapers.first {
-            SingleWallpaperDetail(wallpaper: wallpaper, onDelete: onDelete)
+            SingleWallpaperDetail(wallpaper: wallpaper, onView: onView, onDelete: onDelete)
         } else if wallpapers.count > 1 {
             MultipleWallpaperDetail(wallpapers: wallpapers, collectionID: collectionID, onDelete: onDelete)
         } else {
@@ -28,6 +30,7 @@ struct WallpaperInspector: View {
 /// The detail panel for one wallpaper.
 private struct SingleWallpaperDetail: View {
     let wallpaper: Wallpaper
+    let onView: (Wallpaper) -> Void
     let onDelete: ([Wallpaper]) -> Void
     @Environment(AppModel.self) private var model
 
@@ -37,14 +40,14 @@ private struct SingleWallpaperDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Button { QuickLook.shared.show([wallpaper.fileURL]) } label: {
+                Button { onView(wallpaper) } label: {
                     ThumbnailImage(wallpaper: wallpaper, maxPixelSize: 1200)
                         .clipShape(.rect(cornerRadius: 10))
                         .opacity(isMissing ? 0.4 : 1)
                 }
                 .buttonStyle(.plain)
                 .disabled(isMissing)
-                .help("Quick Look (Space)")
+                .help("View full screen (Space)")
 
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
