@@ -51,10 +51,7 @@ private struct SingleWallpaperDetail: View {
 
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(wallpaper.displayName)
-                            .font(.title3.weight(.semibold))
-                            .lineLimit(2)
-                            .textSelection(.enabled)
+                        NameField(wallpaper: wallpaper)
                         Text(facts)
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -364,5 +361,75 @@ struct FlowLayout: Layout {
         }
         if !row.indices.isEmpty { rows.append(row) }
         return rows
+    }
+}
+
+/// The name of a wallpaper as a heading that you can edit in place.
+///
+/// Return or a click outside saves the name. Escape restores the old name.
+private struct NameField: View {
+    let wallpaper: Wallpaper
+    @Environment(AppModel.self) private var model
+    @State private var name = ""
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    private var fileName: String { wallpaper.fileURL.deletingPathExtension().lastPathComponent }
+
+    var body: some View {
+        TextField("Name", text: $name, prompt: Text(fileName), axis: .vertical)
+            .textFieldStyle(.plain)
+            .font(.title3.weight(.semibold))
+            .lineLimit(1...3)
+            .focused($isFocused)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background {
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isFocused ? Color(nsColor: .textBackgroundColor) : isHovered ? Color.primary.opacity(0.06) : .clear)
+            }
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: 5).strokeBorder(Color.accentColor, lineWidth: 2)
+                }
+            }
+            .padding(.horizontal, -4)
+            .onHover { isHovered = $0 }
+            .help("Click to rename. The file keeps its name.")
+            .accessibilityLabel("Name")
+            .onSubmit { isFocused = false }
+            .onExitCommand {
+                name = wallpaper.displayName
+                isFocused = false
+            }
+            .onChange(of: isFocused) { _, focused in
+                if !focused { save() }
+            }
+            .onChange(of: wallpaper.id, initial: true) {
+                name = wallpaper.displayName
+                focusIfRequested()
+            }
+            .onChange(of: wallpaper.displayName) { _, newName in
+                if !isFocused { name = newName }
+            }
+            .onChange(of: model.renameRequest) { _, _ in focusIfRequested() }
+    }
+
+    private func focusIfRequested() {
+        guard let id = wallpaper.id, model.renameRequest == id else { return }
+        model.renameRequest = nil
+        isFocused = true
+    }
+
+    private func save() {
+        guard let id = wallpaper.id else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Do not write when nothing changed, for example after a click in and out.
+        if trimmed == wallpaper.displayName || (trimmed.isEmpty && wallpaper.title == nil) {
+            name = wallpaper.displayName
+            return
+        }
+        model.rename(id, to: trimmed)
+        if trimmed.isEmpty { name = fileName }
     }
 }

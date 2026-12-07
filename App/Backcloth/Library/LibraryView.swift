@@ -276,6 +276,12 @@ struct LibraryView: View {
             model.setExcluded(ids, to: !allExcluded)
         })
         items.append(.separator())
+        if wallpapers.count == 1, let id = wallpapers[0].id {
+            items.append(ClosureMenuItem("Rename…", symbol: "pencil") {
+                showsInspector = true
+                model.renameRequest = id
+            })
+        }
         if !isMissing {
             items.append(ClosureMenuItem("Show in Finder", symbol: "folder") { model.showInFinder(wallpapers) })
         }

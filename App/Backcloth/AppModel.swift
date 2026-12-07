@@ -302,6 +302,14 @@ final class AppModel {
         setFavorite(ids, to: !all)
     }
 
+    /// The wallpaper whose name field the detail panel focuses, or `nil`.
+    var renameRequest: Int64?
+
+    /// Gives a wallpaper a new name. An empty name shows the file name again.
+    func rename(_ id: Int64, to name: String) {
+        perform("Cannot Rename the Wallpaper") { try database?.rename(id, to: name) }
+    }
+
     func setFavorite(_ ids: Set<Int64>, to value: Bool) {
         perform("Cannot Change Favorites") { try database?.setFavorite(ids, to: value) }
     }
