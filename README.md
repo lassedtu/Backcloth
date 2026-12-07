@@ -3,6 +3,17 @@
 A macOS app to find, organize and automatically change desktop wallpapers.
 It requires macOS 26 or later.
 
+## Install
+
+1. Download `Backcloth-<version>.zip` from the GitHub releases page.
+2. Open the zip file and move `Backcloth.app` to the Applications folder.
+3. Open Backcloth. macOS blocks it the first time, because the build is not
+   notarized. Open System Settings > Privacy & Security and click Open Anyway.
+
+Backcloth runs in the menu bar. When you close its window, it continues to
+change the wallpaper on schedule. To quit, click the power button in the
+menu bar panel, or turn off "Keep running in the menu bar" in Settings.
+
 ## Build
 
 You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
@@ -33,10 +44,32 @@ xcodebuild test -project Backcloth.xcodeproj -scheme Backcloth -destination 'pla
 | `Packages/BackclothKit/Sources/Core` | Database, records, library operations and the desktop picture setter |
 | `Packages/BackclothKit/Sources/Imaging` | Thumbnail cache and remote image loader |
 | `Packages/BackclothKit/Sources/Providers` | Online wallpaper providers (Wallhaven) and parallel search |
+| `Packages/BackclothKit/Sources/Scheduling` | Shuffle rules and the interval schedule |
+| `scripts` | The release script and the app icon generator |
 
 To test with a separate library, launch the app with
 `-BackclothDataFolder <path>`. The database, the library folder and the
-caches then go in that folder.
+caches then go in that folder. The shuffle settings go in the
+`io.github.lassedtu.Backcloth.test` defaults domain, so a test instance
+does not change the schedule of your real library.
+
+The app icon is drawn in code. To change it, edit `scripts/make-icon.swift`
+and run `swift scripts/make-icon.swift` from the repository root.
+
+## Release
+
+```sh
+scripts/release.sh
+```
+
+The script archives a universal Release build, signs it ad hoc and writes
+`build/Backcloth-<version>.zip` and its SHA-256 checksum. The version comes
+from `MARKETING_VERSION` in `project.yml`. Upload the zip file to a new
+GitHub release:
+
+```sh
+gh release create v0.1.0 build/Backcloth-0.1.0.zip --title "Backcloth 0.1.0"
+```
 
 ## Signing
 
