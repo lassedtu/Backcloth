@@ -43,6 +43,8 @@ final class AppModel {
     let discover: DiscoverModel?
     /// The downloads of online wallpapers. `nil` if the database did not open.
     let downloads: DownloadManager?
+    /// Automatic and manual shuffle. `nil` if the database did not open.
+    let shuffle: ShuffleController?
 
     /// The selected section of the main window. The app opens on the last one.
     var sidebarSelection: SidebarItem? = .library {
@@ -99,6 +101,7 @@ final class AppModel {
             applier = WallpaperApplier(database: database)
             downloads = DownloadManager(importer: LibraryImporter(database: database, folder: libraryFolder))
             discover = DiscoverModel(service: SearchService(providers: [WallhavenProvider()]), displaySize: { nil })
+            shuffle = ShuffleController()
         } catch {
             database = nil
             databaseError = error
@@ -106,7 +109,9 @@ final class AppModel {
             applier = nil
             downloads = nil
             discover = nil
+            shuffle = nil
         }
+        shuffle?.start(model: self)
         discover?.displaySizeProvider = { [weak self] in
             self?.displays.displays.first.map { ($0.pixelWidth, $0.pixelHeight) }
         }
@@ -213,28 +218,50 @@ final class AppModel {
 
 
     /// Sets a wallpaper on one display, or on the target displays when `displayID` is `nil`.
-    /// Shows a toast with Undo.
+    /// Shows a toast with Undo and restarts the shuffle interval.
     func setWallpaper(_ wallpaper: Wallpaper, displayID: String? = nil) {
-        guard let applier else { return }
         let ids = displayID.map { [$0] } ?? targetDisplayIDs
-        let snapshot = applier.snapshot(of: ids)
-        do {
-            try applier.apply(wallpaper, to: ids, scaling: scaling, reason: .manual)
-        } catch {
-            alert = AlertMessage(title: "Cannot Set the Wallpaper", message: error.localizedDescription)
-            return
+        apply(ids.map { (wallpaper, $0) }, reason: .manual, announce: true)
+    }
+
+    /// Sets wallpapers on displays in one step, with one Undo.
+    ///
+    /// - Parameters:
+    ///   - assignments: The wallpaper for each display UUID.
+    ///   - reason: The cause of the change, for the history.
+    ///   - announce: If `true`, a toast confirms the change and offers Undo.
+    /// - Returns: `true` if at least one display changed.
+    @discardableResult
+    func apply(_ assignments: [(wallpaper: Wallpaper, displayID: String)], reason: HistoryEntry.Reason, announce: Bool) -> Bool {
+        guard let applier, !assignments.isEmpty else { return false }
+        let displayIDs = assignments.map(\.displayID)
+        let snapshot = applier.snapshot(of: displayIDs)
+        var firstError: (any Error)?
+        var changed = 0
+        for (wallpaper, displayID) in assignments {
+            do {
+                try applier.apply(wallpaper, to: [displayID], scaling: scaling, reason: reason)
+                changed += 1
+            } catch {
+                firstError = firstError ?? error
+            }
         }
+        if changed > 0 { shuffle?.noteChange() }
+        if let firstError {
+            alert = AlertMessage(title: "Cannot Set the Wallpaper", message: firstError.localizedDescription)
+            if changed == 0 { return false }
+        }
+        guard announce else { return true }
+
         var place = ""
         if displays.displays.count > 1 {
-            place = ids.count > 1
+            place = displayIDs.count > 1
                 ? " on all displays"
-                : displays.displays.first { $0.id == ids.first }.map { " on \($0.name)" } ?? ""
+                : displays.displays.first { $0.id == displayIDs.first }.map { " on \($0.name)" } ?? ""
         }
-        toast = Toast(
-            message: "Wallpaper set\(place).",
-            systemImage: "desktopcomputer",
-            actionTitle: "Undo"
-        ) { [weak self] in
+        let verb = reason == .shuffle ? "Shuffled" : "Wallpaper set"
+        toast = Toast(message: "\(verb)\(place).", systemImage: reason == .shuffle ? "shuffle" : "desktopcomputer",
+                      actionTitle: "Undo") { [weak self] in
             do {
                 try applier.restore(snapshot)
                 self?.toast = Toast(message: "Wallpaper restored.", systemImage: "arrow.uturn.backward")
@@ -242,8 +269,8 @@ final class AppModel {
                 self?.alert = AlertMessage(title: "Cannot Restore the Wallpaper", message: error.localizedDescription)
             }
         }
+        return true
     }
-
 
     /// Adds wallpapers to favorites, or removes them if all of them are favorites.
     func toggleFavorite(_ ids: Set<Int64>) {

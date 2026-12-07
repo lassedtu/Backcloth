@@ -10,7 +10,9 @@
 		01CA1461C3F1711E58990324 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE93E21BE5F4D03EE2BEAA2E /* DownloadManager.swift */; };
 		058466C2830158B98F7FC743 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 664C4FAF694C2913F9AB8634 /* MainView.swift */; };
 		1653292D446FDBFB04058AE0 /* GridItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2463A4EEAA6A7AB2E9FE86E0 /* GridItem.swift */; };
+		1CA26B86956B7C2A0B4BF53B /* Scheduling in Frameworks */ = {isa = PBXBuildFile; productRef = 8DCD113C8D4397538CDCDE8D /* Scheduling */; };
 		21BD904D3FAFF6FBC35EA87E /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89364C189DD2BBD609113FA /* LibraryView.swift */; };
+		2514DD2F2B57A606B874F357 /* ShuffleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4886AAC6446FC82F9F8B7F86 /* ShuffleController.swift */; };
 		349F493BDA0AC05E044A7178 /* RemoteWallpaperInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */; };
 		48E3BABD6BC7EEEBAEFCF0AF /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B121B727C65824CE410554 /* LibraryStore.swift */; };
 		4C473A6DA977A8EC7DCAAFB2 /* BackclothApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E8798F5CEB4467B1094196 /* BackclothApp.swift */; };
@@ -40,6 +42,7 @@
 		1D485EC2E5AD04328FAC501E /* QuickLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLook.swift; sourceTree = "<group>"; };
 		2463A4EEAA6A7AB2E9FE86E0 /* GridItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridItem.swift; sourceTree = "<group>"; };
 		293E49DD9CC7482D2AD4FF9A /* FavoriteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteButton.swift; sourceTree = "<group>"; };
+		4886AAC6446FC82F9F8B7F86 /* ShuffleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleController.swift; sourceTree = "<group>"; };
 		48E0C44399738D7FF3593F98 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWallpaperInspector.swift; sourceTree = "<group>"; };
@@ -65,6 +68,7 @@
 				E35D30AFC7050D89476D47D0 /* Core in Frameworks */,
 				BE0FCE9A6AC7EF879FB765EC /* Imaging in Frameworks */,
 				C885DB36AEF185DF50608F09 /* Providers in Frameworks */,
+				1CA26B86956B7C2A0B4BF53B /* Scheduling in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -83,8 +87,17 @@
 				67FDC5F044618E657FCB8844 /* Grid */,
 				F44BE6D1E2C886A4AF19A03C /* History */,
 				AC50A25141FF02223346B4FC /* Library */,
+				1932E0842B17B69D48BCB05F /* Shuffle */,
 			);
 			path = Backcloth;
+			sourceTree = "<group>";
+		};
+		1932E0842B17B69D48BCB05F /* Shuffle */ = {
+			isa = PBXGroup;
+			children = (
+				4886AAC6446FC82F9F8B7F86 /* ShuffleController.swift */,
+			);
+			path = Shuffle;
 			sourceTree = "<group>";
 		};
 		30EADAA3485978C073635427 /* Discover */ = {
@@ -190,6 +203,7 @@
 				B344E1BF9D67F43B3453C209 /* Core */,
 				D214DD4B2E845AECED1C7FC3 /* Imaging */,
 				18C67B2A020E8C22797C783F /* Providers */,
+				8DCD113C8D4397538CDCDE8D /* Scheduling */,
 			);
 			productName = Backcloth;
 			productReference = 07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */;
@@ -252,6 +266,7 @@
 				D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */,
 				628A75BD2F2F884AE7247E24 /* QuickLook.swift in Sources */,
 				349F493BDA0AC05E044A7178 /* RemoteWallpaperInspector.swift in Sources */,
+				2514DD2F2B57A606B874F357 /* ShuffleController.swift in Sources */,
 				6BD6C24FC8AEBA336189C47C /* ThumbnailImage.swift in Sources */,
 				BCAA581717C53A14AF2075FF /* Tile.swift in Sources */,
 				958F207E4800F833AF8CF4E5 /* TileGrid.swift in Sources */,
@@ -466,6 +481,10 @@
 		18C67B2A020E8C22797C783F /* Providers */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Providers;
+		};
+		8DCD113C8D4397538CDCDE8D /* Scheduling */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Scheduling;
 		};
 		B344E1BF9D67F43B3453C209 /* Core */ = {
 			isa = XCSwiftPackageProductDependency;
