@@ -19,6 +19,21 @@ extension AppDatabase {
         }
     }
 
+    /// Gives a wallpaper a new name. The file on disk keeps its name.
+    ///
+    /// - Parameters:
+    ///   - id: The row ID of the wallpaper.
+    ///   - name: The new name. The function removes spaces at the start and
+    ///     the end. An empty name clears the title, so the wallpaper shows its
+    ///     file name again.
+    /// - Throws: A `DatabaseError`.
+    public func rename(_ id: Int64, to name: String) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        try writer.write { db in
+            _ = try Wallpaper.filter(key: id).updateAll(db, Wallpaper.Columns.title.set(to: trimmed.isEmpty ? nil : trimmed))
+        }
+    }
+
     /// Sets or clears the mark that keeps wallpapers out of the shuffle.
     ///
     /// - Parameters:

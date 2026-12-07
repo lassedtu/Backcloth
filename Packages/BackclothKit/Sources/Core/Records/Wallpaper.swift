@@ -93,6 +93,7 @@ extension Wallpaper: FetchableRecord, MutablePersistableRecord {
         public static let id = Column(CodingKeys.id)
         public static let filePath = Column(CodingKeys.filePath)
         public static let fileHash = Column(CodingKeys.fileHash)
+        public static let title = Column(CodingKeys.title)
         public static let width = Column(CodingKeys.width)
         public static let height = Column(CodingKeys.height)
         public static let addedAt = Column(CodingKeys.addedAt)
