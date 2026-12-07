@@ -55,6 +55,10 @@ does not change the schedule of your real library.
 
 The app icon is drawn in code. To change it, edit `scripts/make-icon.swift`
 and run `swift scripts/make-icon.swift` from the repository root.
+`swift scripts/make-icon-layers.swift` writes the same icon as separate SVG
+layers to `design/icon-layers`, for Icon Composer. Each layer fills the
+1024 × 1024 canvas, from back (`1-sky.svg`) to front (`5-fold-3.svg`).
+Icon Composer adds the rounded shape, the shadows and the glass.
 
 ## Release
 
