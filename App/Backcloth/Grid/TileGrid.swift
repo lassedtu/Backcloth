@@ -126,6 +126,10 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
             let paths = Set(visible.compactMap { dataSource.indexPath(for: $0) })
             if paths != collectionView.selectionIndexPaths {
                 collectionView.selectionIndexPaths = paths
+                // The selection came from outside the grid, for example "Show in Library".
+                if let first = paths.min() {
+                    collectionView.scrollToItems(at: [first], scrollPosition: .centeredVertically)
+                }
             }
             if visible != parent.selection {
                 let binding = parent.$selection

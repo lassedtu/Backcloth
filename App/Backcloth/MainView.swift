@@ -8,17 +8,43 @@ enum SidebarItem: Hashable {
     case history
     case discover
     case collection(Int64)
+
+    /// The item as text for `UserDefaults`, for example `collection:4`.
+    var storageValue: String {
+        switch self {
+        case .library: "library"
+        case .favorites: "favorites"
+        case .history: "history"
+        case .discover: "discover"
+        case .collection(let id): "collection:\(id)"
+        }
+    }
+
+    /// Reads an item from the text of `storageValue`.
+    init?(storageValue: String) {
+        switch storageValue {
+        case "library": self = .library
+        case "favorites": self = .favorites
+        case "history": self = .history
+        case "discover": self = .discover
+        default:
+            guard storageValue.hasPrefix("collection:"),
+                  let id = Int64(storageValue.dropFirst("collection:".count))
+            else { return nil }
+            self = .collection(id)
+        }
+    }
 }
 
 /// Shows the sidebar and the selected section of the main window.
 struct MainView: View {
     @Environment(AppModel.self) private var model
-    @State private var selection: SidebarItem? = .library
     @State private var renamingCollectionID: Int64?
     @State private var collectionToDelete: WallpaperCollection?
 
     var body: some View {
         @Bindable var model = model
+        let selection = model.sidebarSelection
         NavigationSplitView {
             sidebar
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220)
@@ -53,7 +79,7 @@ struct MainView: View {
         ) {
             Button("Delete Collection", role: .destructive) {
                 if let id = collectionToDelete?.id {
-                    if selection == .collection(id) { selection = .library }
+                    if model.sidebarSelection == .collection(id) { model.sidebarSelection = .library }
                     model.deleteCollection(id)
                 }
                 collectionToDelete = nil
@@ -65,7 +91,8 @@ struct MainView: View {
 
     private var sidebar: some View {
         let store = model.store
-        return List(selection: $selection) {
+        @Bindable var model = model
+        return List(selection: $model.sidebarSelection) {
             Section("Library") {
                 Label("All Wallpapers", systemImage: "photo.on.rectangle")
                     .badge(store?.wallpapers.count ?? 0)
@@ -103,7 +130,7 @@ struct MainView: View {
                     Spacer()
                     Button("New Collection", systemImage: "plus") {
                         if let id = model.createCollection() {
-                            selection = .collection(id)
+                            model.sidebarSelection = .collection(id)
                             renamingCollectionID = id
                         }
                     }
@@ -134,12 +161,10 @@ struct MainView: View {
             HistoryView(store: store)
                 .navigationTitle("History")
         case .discover:
-            ContentUnavailableView(
-                "Discover",
-                systemImage: "sparkle.magnifyingglass",
-                description: Text("Search online wallpaper providers.")
-            )
-            .navigationTitle("Discover")
+            if let discover = model.discover {
+                DiscoverView(discover: discover)
+                    .navigationTitle("Discover")
+            }
         }
     }
 }

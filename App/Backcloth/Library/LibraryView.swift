@@ -125,6 +125,12 @@ struct LibraryView: View {
             Text("The files leave the library and all collections. You can get them back from the Trash.")
         }
         .onAppear { Task { await store.checkFiles() } }
+        .onChange(of: model.librarySelectionRequest, initial: true) { _, id in
+            guard let id, scope == .all else { return }
+            searchText = ""
+            selection = [id]
+            model.librarySelectionRequest = nil
+        }
     }
 
     private func resolve(_ ids: Set<Int64>) -> [Wallpaper] {

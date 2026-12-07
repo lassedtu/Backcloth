@@ -2,6 +2,7 @@ import AppKit
 import Core
 import Imaging
 import Observation
+import Providers
 
 /// A message that the main window shows in an alert.
 struct AlertMessage: Identifiable {
@@ -38,6 +39,17 @@ final class AppModel {
 
     /// The folder that the importer copies files into.
     let libraryFolder: URL
+    /// The search state of Discover. `nil` if the database did not open.
+    let discover: DiscoverModel?
+    /// The downloads of online wallpapers. `nil` if the database did not open.
+    let downloads: DownloadManager?
+
+    /// The selected section of the main window. The app opens on the last one.
+    var sidebarSelection: SidebarItem? = .library {
+        didSet { UserDefaults.standard.set(sidebarSelection?.storageValue, forKey: "sidebarSelection") }
+    }
+    /// A wallpaper that the library grid selects and shows when it appears.
+    var librarySelectionRequest: Int64?
 
     /// The display that "Set Wallpaper" changes, or `nil` for all displays.
     var targetDisplayID: String? {
@@ -78,18 +90,74 @@ final class AppModel {
         }
         targetDisplayID = defaults.string(forKey: "targetDisplayID")
         scaling = defaults.string(forKey: "scaling").flatMap(WallpaperScaling.init) ?? .fill
+        sidebarSelection = defaults.string(forKey: "sidebarSelection").flatMap(SidebarItem.init(storageValue:)) ?? .library
         do {
             let database = try AppDatabase.open(at: dataFolder?.appending(path: "library.sqlite") ?? AppDatabase.defaultURL)
             self.database = database
             databaseError = nil
             store = LibraryStore(database: database)
             applier = WallpaperApplier(database: database)
+            downloads = DownloadManager(importer: LibraryImporter(database: database, folder: libraryFolder))
+            discover = DiscoverModel(service: SearchService(providers: [WallhavenProvider()]), displaySize: { nil })
         } catch {
             database = nil
             databaseError = error
             store = nil
             applier = nil
+            downloads = nil
+            discover = nil
         }
+        discover?.displaySizeProvider = { [weak self] in
+            self?.displays.displays.first.map { ($0.pixelWidth, $0.pixelHeight) }
+        }
+        downloads?.onBatchFinished = { [weak self] succeeded, failed in
+            guard let self else { return }
+            if failed > 0 {
+                toast = Toast(
+                    message: "\(Self.count(failed, "download")) failed.\(succeeded > 0 ? " \(succeeded) finished." : "")",
+                    systemImage: "exclamationmark.triangle"
+                )
+            } else if succeeded > 1 {
+                toast = Toast(message: "Downloaded \(Self.count(succeeded, "wallpaper")) to your library.",
+                              systemImage: "arrow.down.circle")
+            }
+        }
+    }
+
+    /// Returns the library wallpaper of an online item, or `nil` if it is not in the library.
+    func libraryWallpaper(for item: RemoteWallpaper) -> Wallpaper? {
+        guard let store,
+              let id = store.sources.byProviderItem[ProviderItemKey(provider: item.provider, itemID: item.itemID)]
+        else { return nil }
+        return store.wallpapersByID[id]
+    }
+
+    /// Downloads online wallpapers into the library.
+    func download(_ items: [RemoteWallpaper]) {
+        let missing = items.filter { libraryWallpaper(for: $0) == nil }
+        downloads?.download(missing) { [weak self] _ in
+            if missing.count == 1 {
+                self?.toast = Toast(message: "Downloaded to your library.", systemImage: "arrow.down.circle",
+                                    actionTitle: "Show") { [weak self] in
+                    if let wallpaper = self.flatMap({ $0.libraryWallpaper(for: missing[0]) }) { self?.reveal(wallpaper) }
+                }
+            }
+        }
+    }
+
+    /// Sets an online wallpaper. Downloads it into the library first if needed.
+    func setWallpaper(_ item: RemoteWallpaper) {
+        if let wallpaper = libraryWallpaper(for: item) {
+            setWallpaper(wallpaper)
+        } else {
+            downloads?.download([item]) { [weak self] wallpaper in self?.setWallpaper(wallpaper) }
+        }
+    }
+
+    /// Opens the library and selects a wallpaper.
+    func reveal(_ wallpaper: Wallpaper) {
+        librarySelectionRequest = wallpaper.id
+        sidebarSelection = .library
     }
 
     /// The display IDs that "Set Wallpaper" changes.
