@@ -33,6 +33,40 @@ public protocol DesktopPictureSetting {
     ///   - displayID: The UUID of the display. See `Display.id`.
     /// - Throws: `WallpaperError.displayNotConnected`, or the error from macOS.
     func setDesktopPicture(_ fileURL: URL, scaling: WallpaperScaling, displayID: String) throws
+
+    /// Returns the desktop picture of a display, or `nil` if the display is not connected.
+    func currentDesktopPicture(displayID: String) -> DesktopPicture?
+
+    /// Sets a desktop picture that `currentDesktopPicture(displayID:)` returned.
+    ///
+    /// - Throws: `WallpaperError.displayNotConnected`, or the error from macOS.
+    func restoreDesktopPicture(_ picture: DesktopPicture, displayID: String) throws
+}
+
+/// A desktop picture and its options, as macOS reports them.
+public struct DesktopPicture {
+    /// The image file.
+    public let url: URL
+    /// The options for `NSWorkspace.setDesktopImageURL(_:for:options:)`.
+    public let options: [NSWorkspace.DesktopImageOptionKey: Any]
+
+    /// Makes a value.
+    public init(url: URL, options: [NSWorkspace.DesktopImageOptionKey: Any]) {
+        self.url = url
+        self.options = options
+    }
+}
+
+/// The state of some displays before a wallpaper change, for Undo.
+public struct DesktopSnapshot {
+    /// The state of one display.
+    struct Entry {
+        let displayID: String
+        let picture: DesktopPicture?
+        let assignment: DisplayAssignment?
+    }
+
+    let entries: [Entry]
 }
 
 /// Sets desktop pictures through `NSWorkspace`.
@@ -47,6 +81,20 @@ public struct SystemDesktopPictureSetter: DesktopPictureSetting {
             throw WallpaperError.displayNotConnected
         }
         try NSWorkspace.shared.setDesktopImageURL(fileURL, for: screen, options: scaling.desktopImageOptions)
+    }
+
+    public func currentDesktopPicture(displayID: String) -> DesktopPicture? {
+        guard let screen = NSScreen.screens.first(where: { $0.displayUUID == displayID }),
+              let url = NSWorkspace.shared.desktopImageURL(for: screen)
+        else { return nil }
+        return DesktopPicture(url: url, options: NSWorkspace.shared.desktopImageOptions(for: screen) ?? [:])
+    }
+
+    public func restoreDesktopPicture(_ picture: DesktopPicture, displayID: String) throws {
+        guard let screen = NSScreen.screens.first(where: { $0.displayUUID == displayID }) else {
+            throw WallpaperError.displayNotConnected
+        }
+        try NSWorkspace.shared.setDesktopImageURL(picture.url, for: screen, options: picture.options)
     }
 }
 
@@ -118,6 +166,54 @@ public final class WallpaperApplier {
             }
         }
 
+        if let firstError { throw firstError }
+    }
+
+    /// Records the desktop pictures and the assignments of displays.
+    ///
+    /// Call this before `apply(_:to:scaling:reason:at:)`. Give the result to
+    /// `restore(_:)` to undo the change.
+    ///
+    /// - Parameter displayIDs: The UUIDs of the displays.
+    /// - Returns: The state of the displays.
+    public func snapshot(of displayIDs: [String]) -> DesktopSnapshot {
+        let assignments = (try? database.assignments(for: displayIDs)) ?? []
+        return DesktopSnapshot(entries: displayIDs.map { id in
+            DesktopSnapshot.Entry(
+                displayID: id,
+                picture: setter.currentDesktopPicture(displayID: id),
+                assignment: assignments.first { $0.displayID == id }
+            )
+        })
+    }
+
+    /// Puts back the desktop pictures and the assignments of a snapshot.
+    ///
+    /// The method does not add history entries. It skips displays that are
+    /// not connected now.
+    ///
+    /// - Throws: The first error from the setter, or a `DatabaseError`.
+    public func restore(_ snapshot: DesktopSnapshot) throws {
+        var restored: [DesktopSnapshot.Entry] = []
+        var firstError: (any Error)?
+        for entry in snapshot.entries {
+            guard let picture = entry.picture else { continue }
+            do {
+                try setter.restoreDesktopPicture(picture, displayID: entry.displayID)
+                restored.append(entry)
+            } catch {
+                firstError = firstError ?? error
+            }
+        }
+        try database.writer.write { db in
+            for entry in restored {
+                if let assignment = entry.assignment {
+                    try assignment.upsert(db)
+                } else {
+                    _ = try DisplayAssignment.deleteOne(db, key: entry.displayID)
+                }
+            }
+        }
         if let firstError { throw firstError }
     }
 }

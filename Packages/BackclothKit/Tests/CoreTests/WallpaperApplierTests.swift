@@ -7,10 +7,20 @@ import Testing
 final class FakeDesktopPictureSetter: DesktopPictureSetting {
     var calls: [(url: URL, scaling: WallpaperScaling, displayID: String)] = []
     var failingDisplays: Set<String> = []
+    var pictures: [String: URL] = [:]
 
     func setDesktopPicture(_ fileURL: URL, scaling: WallpaperScaling, displayID: String) throws {
         if failingDisplays.contains(displayID) { throw WallpaperError.displayNotConnected }
         calls.append((fileURL, scaling, displayID))
+        pictures[displayID] = fileURL
+    }
+
+    func currentDesktopPicture(displayID: String) -> DesktopPicture? {
+        pictures[displayID].map { DesktopPicture(url: $0, options: [:]) }
+    }
+
+    func restoreDesktopPicture(_ picture: DesktopPicture, displayID: String) throws {
+        pictures[displayID] = picture.url
     }
 }
 
@@ -86,6 +96,21 @@ struct WallpaperApplierTests {
             try applier.apply(wallpaper, to: ["A"], scaling: .fill, reason: .manual)
         }
         #expect(setter.calls.isEmpty)
+    }
+
+    @Test func restorePutsBackPicturesAndAssignments() throws {
+        let system = URL(filePath: "/System/Library/Desktop Pictures/Default.heic")
+        setter.pictures = ["A": system, "B": system]
+        let applier = WallpaperApplier(database: database, setter: setter)
+        try applier.apply(wallpaper, to: ["B"], scaling: .fit, reason: .manual)
+        let snapshot = applier.snapshot(of: ["A", "B"])
+
+        try applier.apply(wallpaper, to: ["A", "B"], scaling: .fill, reason: .manual)
+        try applier.restore(snapshot)
+
+        #expect(setter.pictures == ["A": system, "B": file])
+        let assignments = try database.writer.read { try DisplayAssignment.fetchAll($0) }
+        #expect(assignments == [DisplayAssignment(displayID: "B", wallpaperID: wallpaper.id, scaling: .fit)])
     }
 
     @Test(arguments: [
