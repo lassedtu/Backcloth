@@ -10,6 +10,15 @@ struct AlertMessage: Identifiable {
     let message: String
 }
 
+/// A short message at the bottom of the main window, with an optional action.
+struct Toast: Identifiable {
+    let id = UUID()
+    let message: String
+    let systemImage: String
+    var actionTitle: String?
+    var action: (() -> Void)?
+}
+
 /// Holds the state that all windows and the menu bar share.
 @MainActor
 @Observable
@@ -21,20 +30,30 @@ final class AppModel {
 
     let displays = DisplayMonitor()
     let thumbnails: ThumbnailCache
-    /// All wallpapers in the library. `nil` if the database did not open.
-    let library: LibraryModel?
+    let remoteImages: RemoteImageLoader
+    /// Loads the image of a grid tile, local or remote.
+    let loadTileImage: @Sendable (TileImage) async -> CGImage?
+    /// Current copies of the library tables. `nil` if the database did not open.
+    let store: LibraryStore?
 
     /// The folder that the importer copies files into.
-    var libraryFolder: URL
+    let libraryFolder: URL
+
     /// The display that "Set Wallpaper" changes, or `nil` for all displays.
-    var targetDisplayID: String?
+    var targetDisplayID: String? {
+        didSet { UserDefaults.standard.set(targetDisplayID, forKey: "targetDisplayID") }
+    }
     /// The scaling that "Set Wallpaper" uses.
-    var scaling: WallpaperScaling = .fill
+    var scaling: WallpaperScaling {
+        didSet { UserDefaults.standard.set(scaling.rawValue, forKey: "scaling") }
+    }
 
     var isImporterPresented = false
     private(set) var isImporting = false
     /// The alert that the main window shows, or `nil`.
     var alert: AlertMessage?
+    /// The toast that the main window shows, or `nil`.
+    var toast: Toast?
 
     @ObservationIgnored private let applier: WallpaperApplier?
 
@@ -44,55 +63,124 @@ final class AppModel {
     /// library folder and the thumbnails in that folder. Use it to test with a
     /// library that is not your own.
     init() {
-        let dataFolder = UserDefaults.standard.string(forKey: "BackclothDataFolder").map { URL(filePath: $0) }
+        let defaults = UserDefaults.standard
+        let dataFolder = defaults.string(forKey: "BackclothDataFolder").map { URL(filePath: $0) }
         libraryFolder = dataFolder?.appending(path: "Library") ?? AppDatabase.defaultLibraryFolder
-        thumbnails = dataFolder.map { ThumbnailCache(folder: $0.appending(path: "Thumbnails")) } ?? ThumbnailCache()
+        let thumbnails = dataFolder.map { ThumbnailCache(folder: $0.appending(path: "Thumbnails")) } ?? ThumbnailCache()
+        let remoteImages = RemoteImageLoader(cacheFolder: dataFolder?.appending(path: "RemoteCache"))
+        self.thumbnails = thumbnails
+        self.remoteImages = remoteImages
+        loadTileImage = { image in
+            switch image {
+            case .local(let url, let key): await thumbnails.thumbnail(for: url, key: key, maxPixelSize: 512)
+            case .remote(let url): await remoteImages.image(at: url, maxPixelSize: 512)
+            }
+        }
+        targetDisplayID = defaults.string(forKey: "targetDisplayID")
+        scaling = defaults.string(forKey: "scaling").flatMap(WallpaperScaling.init) ?? .fill
         do {
             let database = try AppDatabase.open(at: dataFolder?.appending(path: "library.sqlite") ?? AppDatabase.defaultURL)
             self.database = database
             databaseError = nil
-            library = LibraryModel(database: database)
+            store = LibraryStore(database: database)
             applier = WallpaperApplier(database: database)
         } catch {
             database = nil
             databaseError = error
-            library = nil
+            store = nil
             applier = nil
         }
     }
 
-    /// Imports files and folders into the library and shows an alert if some files were skipped.
-    func importItems(_ urls: [URL]) async {
-        guard let database, !urls.isEmpty else { return }
-        isImporting = true
-        defer { isImporting = false }
-
-        let result = await LibraryImporter(database: database, folder: libraryFolder).importItems(at: urls)
-        guard result.duplicates > 0 || !result.failures.isEmpty else { return }
-
-        var lines: [String] = []
-        if result.duplicates > 0 {
-            lines.append("\(result.duplicates) already in the library.")
+    /// The display IDs that "Set Wallpaper" changes.
+    var targetDisplayIDs: [String] {
+        if let targetDisplayID, displays.displays.contains(where: { $0.id == targetDisplayID }) {
+            return [targetDisplayID]
         }
-        if !result.failures.isEmpty {
-            let names = result.failures.prefix(5).map { "\($0.url.lastPathComponent): \($0.reason)" }
-            lines.append("\(result.failures.count) could not be imported:")
-            lines.append(contentsOf: names)
-            if result.failures.count > 5 { lines.append("…") }
-        }
-        alert = AlertMessage(
-            title: "Imported \(result.imported.count) \(result.imported.count == 1 ? "Wallpaper" : "Wallpapers")",
-            message: lines.joined(separator: "\n")
-        )
+        return displays.displays.map(\.id)
     }
 
-    /// Sets a wallpaper on one display, or on the target display when `displayID` is `nil`.
+    /// The IDs of the wallpapers on connected displays now.
+    var currentWallpaperIDs: Set<Int64> {
+        store?.currentIDs(on: displays.displays.map(\.id)) ?? []
+    }
+
+
+    /// Imports files and folders into the library.
+    ///
+    /// Files that are in the library already are skipped without a message,
+    /// so a drag from the grid back onto the grid does nothing.
+    ///
+    /// - Returns: The wallpapers for the files: new ones and ones that the library had.
+    @discardableResult
+    func importItems(_ urls: [URL]) async -> [Wallpaper] {
+        guard let database, !urls.isEmpty else { return [] }
+        let knownPaths = Dictionary(
+            (store?.wallpapers ?? []).map { ($0.filePath, $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        let known = urls.compactMap { knownPaths[$0.standardizedFileURL.path] }
+        let newURLs = urls.filter { knownPaths[$0.standardizedFileURL.path] == nil }
+        guard !newURLs.isEmpty else { return known }
+
+        isImporting = true
+        defer { isImporting = false }
+        let result = await LibraryImporter(database: database, folder: libraryFolder).importItems(at: newURLs)
+
+        if !result.failures.isEmpty {
+            var lines = result.failures.prefix(5).map { "\($0.url.lastPathComponent): \($0.reason)" }
+            if result.failures.count > 5 { lines.append("and \(result.failures.count - 5) more") }
+            alert = AlertMessage(
+                title: "\(result.failures.count) \(result.failures.count == 1 ? "File" : "Files") Not Imported",
+                message: lines.joined(separator: "\n")
+            )
+        } else if !result.imported.isEmpty {
+            let skipped = result.duplicates > 0 ? " \(result.duplicates) already in the library." : ""
+            toast = Toast(message: "Imported \(Self.count(result.imported.count, "wallpaper")).\(skipped)",
+                          systemImage: "square.and.arrow.down")
+        } else if result.duplicates > 0 {
+            toast = Toast(message: "Already in the library.", systemImage: "checkmark")
+        }
+        return known + result.imported + result.existing
+    }
+
+
+    /// Sets a wallpaper on one display, or on the target displays when `displayID` is `nil`.
+    /// Shows a toast with Undo.
     func setWallpaper(_ wallpaper: Wallpaper, displayID: String? = nil) {
         guard let applier else { return }
-        let ids = (displayID ?? targetDisplayID).map { [$0] } ?? displays.displays.map(\.id)
-        perform("Cannot Set the Wallpaper") {
+        let ids = displayID.map { [$0] } ?? targetDisplayIDs
+        let snapshot = applier.snapshot(of: ids)
+        do {
             try applier.apply(wallpaper, to: ids, scaling: scaling, reason: .manual)
+        } catch {
+            alert = AlertMessage(title: "Cannot Set the Wallpaper", message: error.localizedDescription)
+            return
         }
+        var place = ""
+        if displays.displays.count > 1 {
+            place = ids.count > 1
+                ? " on all displays"
+                : displays.displays.first { $0.id == ids.first }.map { " on \($0.name)" } ?? ""
+        }
+        toast = Toast(
+            message: "Wallpaper set\(place).",
+            systemImage: "desktopcomputer",
+            actionTitle: "Undo"
+        ) { [weak self] in
+            do {
+                try applier.restore(snapshot)
+                self?.toast = Toast(message: "Wallpaper restored.", systemImage: "arrow.uturn.backward")
+            } catch {
+                self?.alert = AlertMessage(title: "Cannot Restore the Wallpaper", message: error.localizedDescription)
+            }
+        }
+    }
+
+
+    /// Adds wallpapers to favorites, or removes them if all of them are favorites.
+    func toggleFavorite(_ ids: Set<Int64>) {
+        let all = ids.allSatisfy { store?.wallpapersByID[$0]?.isFavorite == true }
+        setFavorite(ids, to: !all)
     }
 
     func setFavorite(_ ids: Set<Int64>, to value: Bool) {
@@ -101,16 +189,26 @@ final class AppModel {
 
     func setExcluded(_ ids: Set<Int64>, to value: Bool) {
         perform("Cannot Change the Shuffle Setting") { try database?.setExcluded(ids, to: value) }
+        if ids.count > 0 {
+            toast = Toast(
+                message: value ? "Shuffle will skip \(Self.count(ids.count, "wallpaper"))." : "Shuffle can use \(Self.count(ids.count, "wallpaper")).",
+                systemImage: "shuffle"
+            )
+        }
     }
 
     /// Moves the files of wallpapers to the Trash and removes them from the library.
     func delete(_ wallpapers: [Wallpaper]) {
         perform("Cannot Delete") {
-            guard let failures = try database?.delete(wallpapers), let first = failures.first else { return }
-            alert = AlertMessage(
-                title: "\(failures.count) Files Not Moved to the Trash",
-                message: "\(first.wallpaper.fileURL.lastPathComponent): \(first.error.localizedDescription)"
-            )
+            guard let failures = try database?.delete(wallpapers) else { return }
+            if let first = failures.first {
+                alert = AlertMessage(
+                    title: "\(failures.count) Files Not Moved to the Trash",
+                    message: "\(first.wallpaper.fileURL.lastPathComponent): \(first.error.localizedDescription)"
+                )
+            } else {
+                toast = Toast(message: "Moved \(Self.count(wallpapers.count, "wallpaper")) to the Trash.", systemImage: "trash")
+            }
         }
     }
 
@@ -121,6 +219,66 @@ final class AppModel {
 
     func showInFinder(_ wallpapers: [Wallpaper]) {
         NSWorkspace.shared.activateFileViewerSelecting(wallpapers.map(\.fileURL))
+    }
+
+
+    /// Adds a collection with a free name, for example "New Collection 2".
+    ///
+    /// - Returns: The ID of the new collection, or `nil` if it failed.
+    @discardableResult
+    func createCollection(adding wallpaperIDs: [Int64] = []) -> Int64? {
+        guard let database else { return nil }
+        let names = Set((store?.collections ?? []).map(\.name))
+        var name = "New Collection"
+        var number = 2
+        while names.contains(name) {
+            name = "New Collection \(number)"
+            number += 1
+        }
+        do {
+            let collection = try database.createCollection(named: name)
+            if let id = collection.id, !wallpaperIDs.isEmpty {
+                try database.add(wallpaperIDs, toCollection: id)
+            }
+            return collection.id
+        } catch {
+            alert = AlertMessage(title: "Cannot Create the Collection", message: error.localizedDescription)
+            return nil
+        }
+    }
+
+    func renameCollection(_ id: Int64, to name: String) {
+        perform("Cannot Rename the Collection") { try database?.renameCollection(id, to: name) }
+    }
+
+    func deleteCollection(_ id: Int64) {
+        perform("Cannot Delete the Collection") { try database?.deleteCollection(id) }
+    }
+
+    func add(_ wallpaperIDs: [Int64], toCollection id: Int64) {
+        perform("Cannot Add to the Collection") {
+            guard let added = try database?.add(wallpaperIDs, toCollection: id) else { return }
+            let name = store?.collections.first { $0.id == id }?.name ?? "the collection"
+            toast = added > 0
+                ? Toast(message: "Added \(Self.count(added, "wallpaper")) to \(name).", systemImage: "rectangle.stack.badge.plus")
+                : Toast(message: "Already in \(name).", systemImage: "checkmark")
+        }
+    }
+
+    func remove(_ wallpaperIDs: Set<Int64>, fromCollection id: Int64) {
+        perform("Cannot Remove from the Collection") { try database?.remove(wallpaperIDs, fromCollection: id) }
+    }
+
+    /// Adds dropped files to a collection. Imports the files that are not in the library.
+    func addFiles(_ urls: [URL], toCollection id: Int64) async {
+        let wallpapers = await importItems(urls)
+        add(wallpapers.compactMap(\.id), toCollection: id)
+    }
+
+
+    /// Returns a count with a noun, for example "1 wallpaper" or "3 wallpapers".
+    static func count(_ value: Int, _ noun: String) -> String {
+        "\(value) \(noun)\(value == 1 ? "" : "s")"
     }
 
     /// Runs an operation and shows an alert with a title if it throws.

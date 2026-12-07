@@ -1,36 +1,27 @@
+import Core
 import SwiftUI
 
 /// The sections in the sidebar of the main window.
 enum SidebarItem: Hashable {
     case library
     case favorites
-    case discover
     case history
+    case discover
+    case collection(Int64)
 }
 
 /// Shows the sidebar and the selected section of the main window.
 struct MainView: View {
     @Environment(AppModel.self) private var model
     @State private var selection: SidebarItem? = .library
+    @State private var renamingCollectionID: Int64?
+    @State private var collectionToDelete: WallpaperCollection?
 
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            List(selection: $selection) {
-                Section("Library") {
-                    Label("All Wallpapers", systemImage: "photo.on.rectangle")
-                        .tag(SidebarItem.library)
-                    Label("Favorites", systemImage: "heart")
-                        .tag(SidebarItem.favorites)
-                    Label("History", systemImage: "clock")
-                        .tag(SidebarItem.history)
-                }
-                Section("Online") {
-                    Label("Discover", systemImage: "globe")
-                        .tag(SidebarItem.discover)
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+            sidebar
+                .navigationSplitViewColumnWidth(min: 190, ideal: 220)
         } detail: {
             if let error = model.databaseError {
                 ContentUnavailableView(
@@ -38,11 +29,12 @@ struct MainView: View {
                     systemImage: "exclamationmark.triangle",
                     description: Text(error.localizedDescription)
                 )
-            } else if let library = model.library {
-                detail(for: selection ?? .library, library: library)
+            } else if let store = model.store {
+                detail(for: selection ?? .library, store: store)
+                    .toastOverlay()
             }
         }
-        .frame(minWidth: 760, minHeight: 480)
+        .frame(minWidth: 820, minHeight: 520)
         .fileImporter(
             isPresented: $model.isImporterPresented,
             allowedContentTypes: [.image, .folder],
@@ -55,31 +47,147 @@ struct MainView: View {
         .alert(item: $model.alert) { alert in
             Alert(title: Text(alert.title), message: Text(alert.message))
         }
+        .confirmationDialog(
+            "Delete \u{201C}\(collectionToDelete?.name ?? "")\u{201D}?",
+            isPresented: .init(get: { collectionToDelete != nil }, set: { if !$0 { collectionToDelete = nil } })
+        ) {
+            Button("Delete Collection", role: .destructive) {
+                if let id = collectionToDelete?.id {
+                    if selection == .collection(id) { selection = .library }
+                    model.deleteCollection(id)
+                }
+                collectionToDelete = nil
+            }
+        } message: {
+            Text("The wallpapers stay in your library.")
+        }
+    }
+
+    private var sidebar: some View {
+        let store = model.store
+        return List(selection: $selection) {
+            Section("Library") {
+                Label("All Wallpapers", systemImage: "photo.on.rectangle")
+                    .badge(store?.wallpapers.count ?? 0)
+                    .tag(SidebarItem.library)
+                Label("Favorites", systemImage: "heart")
+                    .badge(store?.wallpapers.lazy.filter(\.isFavorite).count ?? 0)
+                    .tag(SidebarItem.favorites)
+                Label("History", systemImage: "clock")
+                    .tag(SidebarItem.history)
+            }
+            Section("Online") {
+                Label("Discover", systemImage: "sparkle.magnifyingglass")
+                    .tag(SidebarItem.discover)
+            }
+            Section {
+                ForEach(store?.collections ?? []) { collection in
+                    if let id = collection.id {
+                        CollectionRow(
+                            collection: collection,
+                            count: store?.membership.wallpapersByCollection[id]?.count ?? 0,
+                            isRenaming: renamingCollectionID == id,
+                            onRename: { name in
+                                model.renameCollection(id, to: name)
+                                renamingCollectionID = nil
+                            },
+                            onStartRename: { renamingCollectionID = id },
+                            onDelete: { collectionToDelete = collection }
+                        )
+                        .tag(SidebarItem.collection(id))
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Collections")
+                    Spacer()
+                    Button("New Collection", systemImage: "plus") {
+                        if let id = model.createCollection() {
+                            selection = .collection(id)
+                            renamingCollectionID = id
+                        }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("New collection")
+                }
+            }
+        }
     }
 
     @ViewBuilder
-    private func detail(for item: SidebarItem, library: LibraryModel) -> some View {
+    private func detail(for item: SidebarItem, store: LibraryStore) -> some View {
         switch item {
         case .library:
-            LibraryView(filter: .all, library: library)
-                .id(SidebarItem.library)
+            LibraryView(scope: .all, store: store)
+                .id(item)
                 .navigationTitle("All Wallpapers")
         case .favorites:
-            LibraryView(filter: .favorites, library: library)
-                .id(SidebarItem.favorites)
+            LibraryView(scope: .favorites, store: store)
+                .id(item)
                 .navigationTitle("Favorites")
+        case .collection(let id):
+            LibraryView(scope: .collection(id), store: store)
+                .id(item)
+                .navigationTitle(store.collections.first { $0.id == id }?.name ?? "Collection")
         case .history:
-            ContentUnavailableView(
-                "No History",
-                systemImage: "clock",
-                description: Text("Wallpapers you set appear here, newest first.")
-            )
+            HistoryView(store: store)
+                .navigationTitle("History")
         case .discover:
             ContentUnavailableView(
                 "Discover",
-                systemImage: "globe",
+                systemImage: "sparkle.magnifyingglass",
                 description: Text("Search online wallpaper providers.")
             )
+            .navigationTitle("Discover")
+        }
+    }
+}
+
+/// A collection in the sidebar. It accepts dropped wallpapers and image files.
+private struct CollectionRow: View {
+    let collection: WallpaperCollection
+    let count: Int
+    let isRenaming: Bool
+    let onRename: (String) -> Void
+    let onStartRename: () -> Void
+    let onDelete: () -> Void
+    @Environment(AppModel.self) private var model
+    @State private var name = ""
+    @State private var isTargeted = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Group {
+            if isRenaming {
+                TextField("Name", text: $name)
+                    .focused($isFocused)
+                    .onSubmit { onRename(name) }
+                    .onAppear {
+                        name = collection.name
+                        isFocused = true
+                    }
+                    .onChange(of: isFocused) { _, focused in
+                        if !focused { onRename(name) }
+                    }
+                    .onExitCommand { onRename(collection.name) }
+            } else {
+                Label(collection.name, systemImage: "rectangle.stack")
+                    .badge(count)
+            }
+        }
+        .listRowBackground(
+            isTargeted ? RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.25)) : nil
+        )
+        .dropDestination(for: URL.self) { urls, _ in
+            if let id = collection.id {
+                Task { await model.addFiles(urls, toCollection: id) }
+            }
+            return true
+        } isTargeted: { isTargeted = $0 }
+        .contextMenu {
+            Button("Rename", systemImage: "pencil", action: onStartRename)
+            Button("Delete…", systemImage: "trash", role: .destructive, action: onDelete)
         }
     }
 }

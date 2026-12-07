@@ -15,7 +15,7 @@ struct BackclothApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Import…") { model.isImporterPresented = true }
                     .keyboardShortcut("o")
-                    .disabled(model.library == nil)
+                    .disabled(model.store == nil)
             }
         }
 

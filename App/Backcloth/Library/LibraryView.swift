@@ -2,69 +2,93 @@ import AppKit
 import Core
 import SwiftUI
 
-/// Shows a filtered part of the library in a grid, with a detail panel.
+/// Shows a part of the library in a grid, with search and a detail panel.
 struct LibraryView: View {
     /// The wallpapers that a library section shows.
-    enum Filter {
+    enum Scope: Hashable {
         case all
         case favorites
+        case collection(Int64)
     }
 
-    let filter: Filter
-    let library: LibraryModel
+    let scope: Scope
+    let store: LibraryStore
     @Environment(AppModel.self) private var model
     @State private var selection: Set<Int64> = []
-    @AppStorage("librarySort") private var sort: LibraryModel.Sort = .dateAdded
+    @State private var searchText = ""
+    @AppStorage("librarySort") private var sort: LibraryStore.Sort = .dateAdded
     @AppStorage("showsInspector") private var showsInspector = true
     @State private var pendingDeletion: [Wallpaper] = []
 
-    private var wallpapers: [Wallpaper] {
-        let list = switch filter {
-        case .all: library.wallpapers
-        case .favorites: library.wallpapers.filter(\.isFavorite)
-        }
-        return library.sorted(list, by: sort)
+    private var collectionID: Int64? {
+        if case .collection(let id) = scope { id } else { nil }
     }
 
-    private var selected: [Wallpaper] {
-        wallpapers.filter { $0.id.map(selection.contains) ?? false }
+    private var scopedWallpapers: [Wallpaper] {
+        switch scope {
+        case .all: store.wallpapers
+        case .favorites: store.wallpapers.filter(\.isFavorite)
+        case .collection(let id): store.wallpapers(inCollection: id)
+        }
+    }
+
+    private var wallpapers: [Wallpaper] {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let list = query.isEmpty ? scopedWallpapers : scopedWallpapers.filter { $0.displayName.localizedStandardContains(query) }
+        return store.sorted(list, by: sort)
     }
 
     var body: some View {
         let wallpapers = wallpapers
+        let current = model.currentWallpaperIDs
         VStack(spacing: 0) {
-            if !library.missingIDs.isEmpty {
+            if !store.missingIDs.isEmpty, scope == .all {
                 missingFilesBanner
             }
-            if !library.isLoaded {
+            if !store.isLoaded {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if wallpapers.isEmpty {
                 emptyState
             } else {
-                WallpaperGrid(
-                    wallpapers: wallpapers,
-                    missingIDs: library.missingIDs,
+                TileGrid(
+                    tiles: wallpapers.map { tile(for: $0, current: current) },
                     selection: $selection,
-                    thumbnails: model.thumbnails,
+                    loadImage: model.loadTileImage,
                     onOpen: { ids in
-                        if let wallpaper = wallpapers.first(where: { $0.id == ids.first }), ids.count == 1 {
+                        if ids.count == 1, let wallpaper = ids.first.flatMap({ store.wallpapersByID[$0] }) {
                             model.setWallpaper(wallpaper)
                         }
                     },
-                    onDelete: { ids in pendingDeletion = wallpapers.filter { $0.id.map(ids.contains) ?? false } },
-                    menu: { ids in contextMenu(for: wallpapers.filter { $0.id.map(ids.contains) ?? false }) }
+                    onDelete: { ids in pendingDeletion = resolve(ids) },
+                    onToggleFavorite: { model.toggleFavorite($0) },
+                    onAction: { action, id in
+                        switch action {
+                        case .toggleFavorite: model.toggleFavorite([id])
+                        case .setWallpaper: store.wallpapersByID[id].map { model.setWallpaper($0) }
+                        case .download: break
+                        }
+                    },
+                    menu: { ids in contextMenu(for: resolve(ids)) }
                 )
             }
         }
+        .searchable(text: $searchText, placement: .toolbar, prompt: "Search Library")
         .dropDestination(for: URL.self) { urls, _ in
-            Task { await model.importItems(urls) }
+            Task {
+                if let collectionID {
+                    await model.addFiles(urls, toCollection: collectionID)
+                } else {
+                    await model.importItems(urls)
+                }
+            }
             return true
         }
         .inspector(isPresented: $showsInspector) {
-            WallpaperInspector(wallpapers: selected, missingIDs: library.missingIDs) {
-                pendingDeletion = $0
-            }
-            .inspectorColumnWidth(min: 240, ideal: 280, max: 360)
+            WallpaperInspector(
+                wallpapers: wallpapers.filter { $0.id.map(selection.contains) ?? false },
+                collectionID: collectionID
+            ) { pendingDeletion = $0 }
+            .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
         }
         .toolbar {
             ToolbarItemGroup {
@@ -72,20 +96,25 @@ struct LibraryView: View {
                     ProgressView().controlSize(.small)
                 }
                 Button("Import", systemImage: "plus") { model.isImporterPresented = true }
-                    .help("Import images or folders")
-                Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sort) {
-                    ForEach(LibraryModel.Sort.allCases) { Text($0.title).tag($0) }
+                    .help("Import images or folders (⌘O)")
+                Menu("Sort By", systemImage: "arrow.up.arrow.down") {
+                    Picker("Sort By", selection: $sort) {
+                        ForEach(LibraryStore.Sort.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
-                .pickerStyle(.menu)
                 .help("Sort wallpapers")
-                Button("Info", systemImage: "info.circle") { showsInspector.toggle() }
-                    .help("Show or hide the details")
+            }
+            ToolbarItem {
+                Button("Details", systemImage: "sidebar.trailing") { showsInspector.toggle() }
+                    .help(showsInspector ? "Hide details" : "Show details")
             }
         }
         .confirmationDialog(
             pendingDeletion.count == 1
-                ? "Delete \u{201C}\(pendingDeletion[0].displayName)\u{201D}?"
-                : "Delete \(pendingDeletion.count) Wallpapers?",
+                ? "Move \u{201C}\(pendingDeletion[0].displayName)\u{201D} to the Trash?"
+                : "Move \(pendingDeletion.count) Wallpapers to the Trash?",
             isPresented: .init(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } })
         ) {
             Button("Move to Trash", role: .destructive) {
@@ -93,19 +122,45 @@ struct LibraryView: View {
                 pendingDeletion = []
             }
         } message: {
-            Text("The files move to the Trash and leave the library.")
+            Text("The files leave the library and all collections. You can get them back from the Trash.")
         }
-        .onAppear { Task { await library.checkFiles() } }
+        .onAppear { Task { await store.checkFiles() } }
+    }
+
+    private func resolve(_ ids: Set<Int64>) -> [Wallpaper] {
+        wallpapers.filter { $0.id.map(ids.contains) ?? false }
+    }
+
+    private func tile(for wallpaper: Wallpaper, current: Set<Int64>) -> Tile<Int64> {
+        let id = wallpaper.id ?? -1
+        let isMissing = store.missingIDs.contains(id)
+        let badge: TileBadge = isMissing ? .missing : current.contains(id) ? .current : wallpaper.isExcluded ? .excluded : .none
+        let label = [
+            wallpaper.displayName, "\(wallpaper.width) by \(wallpaper.height)",
+            wallpaper.isFavorite ? "Favorite" : nil,
+            current.contains(id) ? "On the desktop now" : nil,
+            isMissing ? "File missing" : nil,
+        ].compactMap { $0 }.joined(separator: ", ")
+        return Tile(
+            id: id,
+            title: wallpaper.displayName,
+            image: .local(wallpaper.fileURL, key: wallpaper.fileHash),
+            isFavorite: wallpaper.isFavorite,
+            badge: badge,
+            hoverActions: isMissing ? [] : [.toggleFavorite, .setWallpaper],
+            fileURL: isMissing ? nil : wallpaper.fileURL,
+            accessibilityLabel: label
+        )
     }
 
     private var missingFilesBanner: some View {
         HStack {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-            Text(library.missingIDs.count == 1
-                 ? "1 wallpaper has a missing file."
-                 : "\(library.missingIDs.count) wallpapers have missing files.")
+            Text(store.missingIDs.count == 1
+                 ? "1 wallpaper has a missing file. It was moved or deleted outside Backcloth."
+                 : "\(store.missingIDs.count) wallpapers have missing files. They were moved or deleted outside Backcloth.")
             Spacer()
-            Button("Remove from Library") { model.removeFromLibrary(library.missingIDs) }
+            Button("Remove from Library") { model.removeFromLibrary(store.missingIDs) }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -114,58 +169,97 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        switch filter {
-        case .all:
-            ContentUnavailableView {
-                Label("No Wallpapers", systemImage: "photo.on.rectangle")
-            } description: {
-                Text("Import images or folders, or drag them here.")
-            } actions: {
-                Button("Import…") { model.isImporterPresented = true }
+        if !searchText.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else {
+            switch scope {
+            case .all:
+                ContentUnavailableView {
+                    Label("Your Library Is Empty", systemImage: "photo.on.rectangle.angled")
+                } description: {
+                    Text("Import images from your Mac, or find wallpapers online in Discover.")
+                } actions: {
+                    Button("Import…") { model.isImporterPresented = true }
+                        .buttonStyle(.borderedProminent)
+                }
+            case .favorites:
+                ContentUnavailableView(
+                    "No Favorites Yet",
+                    systemImage: "heart",
+                    description: Text("Click the heart on a wallpaper, or select it and press the period key.")
+                )
+            case .collection:
+                ContentUnavailableView(
+                    "This Collection Is Empty",
+                    systemImage: "rectangle.stack",
+                    description: Text("Drag wallpapers onto the collection in the sidebar, or drop image files here.")
+                )
             }
-        case .favorites:
-            ContentUnavailableView(
-                "No Favorites",
-                systemImage: "heart",
-                description: Text("Wallpapers you mark as favorites appear here.")
-            )
         }
     }
 
     private func contextMenu(for wallpapers: [Wallpaper]) -> NSMenu? {
         guard !wallpapers.isEmpty else { return nil }
         let ids = Set(wallpapers.compactMap(\.id))
+        let isMissing = ids.contains { store.missingIDs.contains($0) }
         var items: [NSMenuItem] = []
 
-        if wallpapers.count == 1, let wallpaper = wallpapers.first {
-            items.append(ClosureMenuItem("Set Wallpaper", symbol: "desktopcomputer") { model.setWallpaper(wallpaper) })
+        if wallpapers.count == 1, let wallpaper = wallpapers.first, !isMissing {
+            items.append(ClosureMenuItem("Set as Wallpaper", symbol: "desktopcomputer", key: "\r") {
+                model.setWallpaper(wallpaper)
+            })
             if model.displays.displays.count > 1 {
-                let displayItems = model.displays.displays.map { display in
+                let submenu = NSMenuItem(title: "Set on Display", action: nil, keyEquivalent: "")
+                submenu.image = NSImage(systemSymbolName: "display.2", accessibilityDescription: nil)
+                submenu.submenu = NSMenu(items: model.displays.displays.map { display in
                     ClosureMenuItem(display.name) { model.setWallpaper(wallpaper, displayID: display.id) }
-                }
-                let submenu = NSMenuItem(title: "Set Wallpaper On", action: nil, keyEquivalent: "")
-                submenu.submenu = NSMenu(items: displayItems)
+                })
                 items.append(submenu)
             }
+            items.append(ClosureMenuItem("Quick Look", symbol: "eye", key: " ") {
+                QuickLook.shared.show([wallpaper.fileURL])
+            })
             items.append(.separator())
         }
 
         let allFavorite = wallpapers.allSatisfy(\.isFavorite)
         items.append(ClosureMenuItem(allFavorite ? "Remove from Favorites" : "Add to Favorites",
-                                     symbol: allFavorite ? "heart.slash" : "heart") {
+                                     symbol: allFavorite ? "heart.slash" : "heart", key: ".") {
             model.setFavorite(ids, to: !allFavorite)
         })
+        items.append(collectionsMenuItem(for: ids))
+        if let collectionID, let name = store.collections.first(where: { $0.id == collectionID })?.name {
+            items.append(ClosureMenuItem("Remove from \u{201C}\(name)\u{201D}", symbol: "rectangle.stack.badge.minus") {
+                model.remove(ids, fromCollection: collectionID)
+            })
+        }
         let allExcluded = wallpapers.allSatisfy(\.isExcluded)
         items.append(ClosureMenuItem(allExcluded ? "Include in Shuffle" : "Exclude from Shuffle", symbol: "shuffle") {
             model.setExcluded(ids, to: !allExcluded)
         })
         items.append(.separator())
-        items.append(ClosureMenuItem("Show in Finder", symbol: "folder") { model.showInFinder(wallpapers) })
-        items.append(.separator())
+        if !isMissing {
+            items.append(ClosureMenuItem("Show in Finder", symbol: "folder") { model.showInFinder(wallpapers) })
+        }
         items.append(ClosureMenuItem(wallpapers.count == 1 ? "Move to Trash" : "Move \(wallpapers.count) to Trash",
-                                     symbol: "trash") {
+                                     symbol: "trash", key: "\u{8}", modifiers: .command) {
             pendingDeletion = wallpapers
         })
         return NSMenu(items: items)
+    }
+
+    private func collectionsMenuItem(for ids: Set<Int64>) -> NSMenuItem {
+        let item = NSMenuItem(title: "Add to Collection", action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "rectangle.stack.badge.plus", accessibilityDescription: nil)
+        var entries: [NSMenuItem] = store.collections.compactMap { collection in
+            guard let id = collection.id, id != collectionID else { return nil }
+            return ClosureMenuItem(collection.name) { model.add(Array(ids), toCollection: id) }
+        }
+        if !entries.isEmpty { entries.append(.separator()) }
+        entries.append(ClosureMenuItem("New Collection", symbol: "plus") {
+            model.createCollection(adding: Array(ids))
+        })
+        item.submenu = NSMenu(items: entries)
+        return item
     }
 }

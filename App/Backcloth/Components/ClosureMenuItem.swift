@@ -9,10 +9,19 @@ final class ClosureMenuItem: NSMenuItem {
     /// - Parameters:
     ///   - title: The text of the item.
     ///   - symbol: The name of an SF Symbol for the item, or `nil`.
+    ///   - key: The key that the menu shows for the item. The grid handles the key itself.
+    ///   - modifiers: The modifier keys of `key`.
     ///   - handler: The closure to run.
-    init(_ title: String, symbol: String? = nil, handler: @escaping () -> Void) {
+    init(
+        _ title: String,
+        symbol: String? = nil,
+        key: String = "",
+        modifiers: NSEvent.ModifierFlags = [],
+        handler: @escaping () -> Void
+    ) {
         self.handler = handler
-        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        super.init(title: title, action: #selector(run), keyEquivalent: key)
+        keyEquivalentModifierMask = modifiers
         target = self
         if let symbol {
             image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
