@@ -47,12 +47,13 @@ struct ViewerView: View {
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .help("Close (Esc)")
+                .accessibilityLabel("Close")
             }
             Spacer()
             HStack {
-                arrow("chevron.left", help: "Previous (←)", enabled: viewer.hasPrevious, action: viewer.showPrevious)
+                arrow("chevron.left", label: "Previous", key: "←", enabled: viewer.hasPrevious, action: viewer.showPrevious)
                 Spacer()
-                arrow("chevron.right", help: "Next (→)", enabled: viewer.hasNext, action: viewer.showNext)
+                arrow("chevron.right", label: "Next", key: "→", enabled: viewer.hasNext, action: viewer.showNext)
             }
             Spacer()
             HStack(spacing: 16) {
@@ -102,7 +103,7 @@ struct ViewerView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func arrow(_ symbol: String, help: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func arrow(_ symbol: String, label: String, key: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.title2.weight(.semibold))
@@ -112,6 +113,8 @@ struct ViewerView: View {
         .glassEffect(.regular.interactive(), in: .circle)
         .opacity(enabled ? 1 : 0)
         .disabled(!enabled)
-        .help(help)
+        .help("\(label) (\(key))")
+        .accessibilityLabel(label)
+        .accessibilityHidden(!enabled)
     }
 }
