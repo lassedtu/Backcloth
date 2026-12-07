@@ -24,6 +24,22 @@ struct LibraryView: View {
         if case .collection(let id) = scope { id } else { nil }
     }
 
+    private var shuffleSource: ShuffleController.Source {
+        switch scope {
+        case .all: .library
+        case .favorites: .favorites
+        case .collection(let id): .collection(id)
+        }
+    }
+
+    private var shuffleSourceName: String {
+        switch scope {
+        case .all: "the library"
+        case .favorites: "your favorites"
+        case .collection: "this collection"
+        }
+    }
+
     private var scopedWallpapers: [Wallpaper] {
         switch scope {
         case .all: store.wallpapers
@@ -102,6 +118,9 @@ struct LibraryView: View {
                 }
                 Button("Import", systemImage: "plus") { model.isImporterPresented = true }
                     .help("Import images or folders (⌘O)")
+                Button("Shuffle", systemImage: "shuffle") { model.shuffle?.shuffleNow(from: shuffleSource) }
+                    .help("Set a random wallpaper from \(shuffleSourceName)")
+                    .disabled(scopedWallpapers.isEmpty)
                 Menu("Sort By", systemImage: "arrow.up.arrow.down") {
                     Picker("Sort By", selection: $sort) {
                         ForEach(LibraryStore.Sort.allCases) { Text($0.title).tag($0) }

@@ -220,6 +220,14 @@ private struct CollectionRow: View {
             return true
         } isTargeted: { isTargeted = $0 }
         .contextMenu {
+            if let id = collection.id, let shuffle = model.shuffle {
+                Button("Shuffle Now", systemImage: "shuffle") { shuffle.shuffleNow(from: .collection(id)) }
+                Toggle("Use for Automatic Shuffle", isOn: Binding(
+                    get: { shuffle.source == .collection(id) },
+                    set: { shuffle.source = $0 ? .collection(id) : .library }
+                ))
+                Divider()
+            }
             Button("Rename", systemImage: "pencil", action: onStartRename)
             Button("Delete…", systemImage: "trash", role: .destructive, action: onDelete)
         }

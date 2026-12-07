@@ -150,11 +150,12 @@ final class ShuffleController {
         lastChange = .now
     }
 
-    /// Changes the wallpaper now.
+    /// Changes the wallpaper now, with a toast that offers Undo.
     ///
-    /// - Parameter announce: If `true`, a toast confirms the change and offers Undo.
-    func shuffleNow(announce: Bool = true) {
-        shuffle(reason: announce ? .manual : .shuffle, announce: announce)
+    /// - Parameter source: The wallpapers to pick from. `nil` uses `source`.
+    ///   Another value applies to this change only and is not saved.
+    func shuffleNow(from source: Source? = nil) {
+        shuffle(from: source ?? self.source, reason: .shuffle, announce: true)
     }
 
     /// The name of the source for the user interface.
@@ -168,12 +169,15 @@ final class ShuffleController {
 
     private func tick() {
         guard !isPaused, schedule.isDue(at: .now) else { return }
-        shuffle(reason: .shuffle, announce: false)
+        shuffle(from: source, reason: .shuffle, announce: false)
     }
 
-    private func shuffle(reason: HistoryEntry.Reason, announce: Bool) {
+    private func shuffle(from source: Source, reason: HistoryEntry.Reason, announce: Bool) {
         guard let model, let store = model.store else { return }
+        var source = source
         if case .collection(let id) = source, !store.collections.contains(where: { $0.id == id }) {
+            // The collection was deleted. Fall back to the full library and save that.
+            if source == self.source { self.source = .library }
             source = .library
         }
         let candidates: [Wallpaper] = switch source {
@@ -194,9 +198,14 @@ final class ShuffleController {
             using: &generator
         )
         guard !picks.isEmpty else {
-            problem = "\(title(of: source)) has no other wallpapers to shuffle."
-            // Count the attempt, so the loop does not try again every 30 seconds.
-            lastChange = .now
+            let message = "\(title(of: source)) has no other wallpapers to shuffle."
+            if announce {
+                model.toast = Toast(message: message, systemImage: "exclamationmark.triangle")
+            } else {
+                problem = message
+                // Count the attempt, so the loop does not try again every 30 seconds.
+                lastChange = .now
+            }
             return
         }
         problem = nil
