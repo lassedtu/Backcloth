@@ -104,7 +104,8 @@ final class AppModel {
             applier = WallpaperApplier(database: database)
             downloads = DownloadManager(importer: LibraryImporter(database: database, folder: libraryFolder))
             discover = DiscoverModel(service: SearchService(providers: [WallhavenProvider()]), displaySize: { nil })
-            shuffle = ShuffleController()
+            // A test library keeps its shuffle settings apart, so it never changes the real schedule.
+            shuffle = ShuffleController(defaults: dataFolder == nil ? .standard : UserDefaults(suiteName: "io.github.lassedtu.Backcloth.test") ?? .standard)
         } catch {
             database = nil
             databaseError = error

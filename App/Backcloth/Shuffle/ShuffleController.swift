@@ -99,17 +99,25 @@ final class ShuffleController {
     /// A message that explains why the last shuffle did nothing, or `nil`.
     private(set) var problem: String?
 
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
 
     /// Reads the saved settings. Call `start(model:)` to begin.
-    init() {
-        let defaults = UserDefaults.standard
+    ///
+    /// - Parameter defaults: The store of the settings. A test library gives
+    ///   its own store, so a test instance does not change the real schedule.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        // `integer(forKey:)` also reads launch arguments, which are text.
+        func integer(_ key: String, default value: Int) -> Int {
+            defaults.object(forKey: key) == nil ? value : defaults.integer(forKey: key)
+        }
         source = defaults.string(forKey: "shuffle.source").flatMap(Source.init(storageValue:)) ?? .library
-        interval = Interval(rawValue: defaults.object(forKey: "shuffle.interval") as? Int ?? Interval.hour1.rawValue) ?? .hour1
+        interval = Interval(rawValue: integer("shuffle.interval", default: Interval.hour1.rawValue)) ?? .hour1
         differentOnEachDisplay = defaults.bool(forKey: "shuffle.differentOnEachDisplay")
-        repeatWindow = RepeatWindow(rawValue: defaults.object(forKey: "shuffle.repeatWindow") as? Int ?? RepeatWindow.day.rawValue) ?? .day
+        repeatWindow = RepeatWindow(rawValue: integer("shuffle.repeatWindow", default: RepeatWindow.day.rawValue)) ?? .day
         isPaused = defaults.bool(forKey: "shuffle.isPaused")
         lastChange = defaults.object(forKey: "shuffle.lastChange") as? Date
     }
@@ -217,7 +225,6 @@ final class ShuffleController {
     }
 
     private func save() {
-        let defaults = UserDefaults.standard
         defaults.set(source.storageValue, forKey: "shuffle.source")
         defaults.set(interval.rawValue, forKey: "shuffle.interval")
         defaults.set(differentOnEachDisplay, forKey: "shuffle.differentOnEachDisplay")
