@@ -53,7 +53,7 @@ struct LibraryView: View {
                 TileGrid(
                     tiles: wallpapers.map { tile(for: $0, current: current) },
                     selection: $selection,
-                    loadImage: model.loadTileImage,
+                    images: model.tileImages,
                     onOpen: { ids in
                         if ids.count == 1, let wallpaper = ids.first.flatMap({ store.wallpapersByID[$0] }) {
                             model.setWallpaper(wallpaper)

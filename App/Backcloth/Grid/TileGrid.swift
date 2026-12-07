@@ -9,8 +9,8 @@ import SwiftUI
 struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
     let tiles: [Tile<ID>]
     @Binding var selection: Set<ID>
-    /// Loads the image of a tile. The grid calls it off the main thread.
-    let loadImage: @Sendable (TileImage) async -> CGImage?
+    /// Loads the images of the tiles.
+    let images: TileImageLoader
     /// Called on a double-click or the Return key.
     var onOpen: (Set<ID>) -> Void = { _ in }
     /// Called on Command-Delete.
@@ -83,6 +83,8 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
         private weak var collectionView: GridCollectionView?
         private var dataSource: NSCollectionViewDiffableDataSource<Int, ID>?
         private var tilesByID: [ID: Tile<ID>] = [:]
+        private var lastTiles: [Tile<ID>] = []
+        private var lastIDs: [ID] = []
         private var lastEndRequestCount = -1
 
         func attach(to collectionView: GridCollectionView) {
@@ -107,19 +109,37 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
             }
         }
 
-        /// Applies the current tiles, refreshes the visible cells and restores the selection.
+        /// Applies changed tiles and restores the selection.
+        ///
+        /// SwiftUI calls this on each update of the parent view, also when only
+        /// the selection changed. The method does no cell work in that case.
+        /// It applies a snapshot only when the IDs change, because a snapshot
+        /// without animation reloads all cells, and that makes the grid flicker.
         func reload() {
             guard let parent, let dataSource, let collectionView else { return }
-            tilesByID = Dictionary(parent.tiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            if parent.tiles != lastTiles {
+                let oldTiles = tilesByID
+                tilesByID = Dictionary(parent.tiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                lastTiles = parent.tiles
 
-            var snapshot = NSDiffableDataSourceSnapshot<Int, ID>()
-            snapshot.appendSections([0])
-            // The diffable data source fails on a duplicate ID. Providers can return an item twice.
-            snapshot.appendItems(uniqueIDs(parent.tiles))
-            dataSource.apply(snapshot, animatingDifferences: false)
-
-            for case let item as GridItem in collectionView.visibleItems() {
-                if let id = item.tileID?.base as? ID { configure(item, id: id) }
+                // The diffable data source fails on a duplicate ID. Providers can return an item twice.
+                let ids = uniqueIDs(parent.tiles)
+                if ids != lastIDs {
+                    var snapshot = NSDiffableDataSourceSnapshot<Int, ID>()
+                    snapshot.appendSections([0])
+                    snapshot.appendItems(ids)
+                    // Animate a small change, such as a delete. A new sort or search replaces
+                    // the content, and an animation of many moves is slow and hard to follow.
+                    let isSmallChange = !lastIDs.isEmpty && abs(ids.count - lastIDs.count) <= 20
+                        && Set(ids) != Set(lastIDs) && ids.count < 2000
+                    dataSource.apply(snapshot, animatingDifferences: isSmallChange)
+                    lastIDs = ids
+                }
+                for case let item as GridItem in collectionView.visibleItems() {
+                    if let id = item.tileID?.base as? ID, tilesByID[id] != oldTiles[id] {
+                        configure(item, id: id)
+                    }
+                }
             }
 
             let visible = parent.selection.filter { tilesByID[$0] != nil }
@@ -154,7 +174,7 @@ struct TileGrid<ID: Hashable & Sendable>: NSViewRepresentable {
                 progress: tile.progress,
                 actions: tile.hoverActions,
                 accessibilityLabel: tile.accessibilityLabel,
-                loadImage: parent.loadImage,
+                images: parent.images,
                 onAction: { [weak self] action in self?.parent?.onAction(action, id) }
             )
         }

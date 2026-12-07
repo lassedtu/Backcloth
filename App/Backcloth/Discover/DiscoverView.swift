@@ -78,7 +78,7 @@ struct DiscoverView: View {
             TileGrid(
                 tiles: discover.items.map(tile),
                 selection: $selection,
-                loadImage: model.loadTileImage,
+                images: model.tileImages,
                 onOpen: { ids in
                     if ids.count == 1, let item = item(ids.first) { model.setWallpaper(item) }
                 },

@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import Imaging
 
 /// The image of a tile.
 enum TileImage: Hashable, Sendable {
@@ -44,4 +46,29 @@ struct Tile<ID: Hashable & Sendable>: Hashable {
     /// The local file, for drag and Quick Look. `nil` for online wallpapers.
     var fileURL: URL?
     var accessibilityLabel: String
+}
+
+/// Loads tile images: from memory at once if possible, else in the background.
+struct TileImageLoader: Sendable {
+    /// The pixel size of grid thumbnails. The detail panel shows the same image first.
+    static let gridPixelSize = 512
+
+    let thumbnails: ThumbnailCache
+    let remoteImages: RemoteImageLoader
+
+    /// Returns the image if it is in memory. Does no disk or network access.
+    func cached(_ image: TileImage) -> CGImage? {
+        switch image {
+        case .local(_, let key): thumbnails.cachedThumbnail(key: key, maxPixelSize: Self.gridPixelSize)
+        case .remote(let url): remoteImages.cachedImage(at: url, maxPixelSize: Self.gridPixelSize)
+        }
+    }
+
+    /// Loads the image from the caches, the disk or the network.
+    func load(_ image: TileImage) async -> CGImage? {
+        switch image {
+        case .local(let url, let key): await thumbnails.thumbnail(for: url, key: key, maxPixelSize: Self.gridPixelSize)
+        case .remote(let url): await remoteImages.image(at: url, maxPixelSize: Self.gridPixelSize)
+        }
+    }
 }

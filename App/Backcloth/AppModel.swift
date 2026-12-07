@@ -32,8 +32,8 @@ final class AppModel {
     let displays = DisplayMonitor()
     let thumbnails: ThumbnailCache
     let remoteImages: RemoteImageLoader
-    /// Loads the image of a grid tile, local or remote.
-    let loadTileImage: @Sendable (TileImage) async -> CGImage?
+    /// Loads the images of grid tiles, local or remote.
+    let tileImages: TileImageLoader
     /// Current copies of the library tables. `nil` if the database did not open.
     let store: LibraryStore?
 
@@ -84,12 +84,7 @@ final class AppModel {
         let remoteImages = RemoteImageLoader(cacheFolder: dataFolder?.appending(path: "RemoteCache"))
         self.thumbnails = thumbnails
         self.remoteImages = remoteImages
-        loadTileImage = { image in
-            switch image {
-            case .local(let url, let key): await thumbnails.thumbnail(for: url, key: key, maxPixelSize: 512)
-            case .remote(let url): await remoteImages.image(at: url, maxPixelSize: 512)
-            }
-        }
+        tileImages = TileImageLoader(thumbnails: thumbnails, remoteImages: remoteImages)
         targetDisplayID = defaults.string(forKey: "targetDisplayID")
         scaling = defaults.string(forKey: "scaling").flatMap(WallpaperScaling.init) ?? .fill
         sidebarSelection = defaults.string(forKey: "sidebarSelection").flatMap(SidebarItem.init(storageValue:)) ?? .library

@@ -111,7 +111,7 @@ final class GridItem: NSCollectionViewItem {
         progress: Double?,
         actions: [TileAction],
         accessibilityLabel: String,
-        loadImage: @escaping @Sendable (TileImage) async -> CGImage?,
+        images: TileImageLoader,
         onAction: @escaping (TileAction) -> Void
     ) {
         tileID = id
@@ -135,10 +135,15 @@ final class GridItem: NSCollectionViewItem {
 
         guard self.image != image else { return }
         self.image = image
-        pictureView.layer?.contents = nil
         loadTask?.cancel()
+        // An image in memory shows at once. A fade only plays for images that arrive later.
+        if let cached = images.cached(image) {
+            pictureView.layer?.contents = cached
+            return
+        }
+        pictureView.layer?.contents = nil
         loadTask = Task { [weak self] in
-            let cgImage = await loadImage(image)
+            let cgImage = await images.load(image)
             guard !Task.isCancelled, let self, self.image == image, let cgImage else { return }
             let fade = CATransition()
             fade.duration = 0.15

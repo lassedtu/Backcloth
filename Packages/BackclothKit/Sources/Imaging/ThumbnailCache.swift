@@ -47,6 +47,14 @@ public final class ThumbnailCache: @unchecked Sendable {
         return image
     }
 
+    /// Returns a thumbnail from memory, without disk access or decode.
+    ///
+    /// Use this to show an image at once when the view appears. Call
+    /// `thumbnail(for:key:maxPixelSize:)` if it returns `nil`.
+    public func cachedThumbnail(key: String, maxPixelSize: Int) -> CGImage? {
+        memory.object(forKey: "\(key)-\(maxPixelSize)" as NSString)
+    }
+
     /// Removes all thumbnails of a key from memory and from disk.
     ///
     /// - Parameter key: The key that was given to `thumbnail(for:key:maxPixelSize:)`.

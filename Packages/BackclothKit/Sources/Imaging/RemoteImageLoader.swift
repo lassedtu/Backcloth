@@ -45,6 +45,11 @@ public final class RemoteImageLoader: @unchecked Sendable {
         return image
     }
 
+    /// Returns an image from memory, without a request.
+    public func cachedImage(at url: URL, maxPixelSize: Int? = nil) -> CGImage? {
+        memory.object(forKey: "\(maxPixelSize ?? 0)|\(url.absoluteString)" as NSString)
+    }
+
     /// Decodes image data. Applies the EXIF orientation.
     static func decode(_ data: Data, maxPixelSize: Int?) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }

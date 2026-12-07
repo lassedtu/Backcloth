@@ -96,8 +96,12 @@ private struct SingleRemoteDetail: View {
             .padding(16)
         }
         .task(id: item.id) {
-            preview = nil
-            thumbnail = await model.remoteImages.image(at: item.thumbnailURL, maxPixelSize: 512)
+            preview = model.remoteImages.cachedImage(at: item.imageURL, maxPixelSize: 1200)
+            thumbnail = model.tileImages.cached(.remote(item.thumbnailURL))
+            if thumbnail == nil {
+                thumbnail = await model.tileImages.load(.remote(item.thumbnailURL))
+            }
+            guard preview == nil else { return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             preview = await model.remoteImages.image(at: item.imageURL, maxPixelSize: 1200)
