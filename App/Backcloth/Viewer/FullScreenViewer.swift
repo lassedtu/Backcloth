@@ -32,9 +32,13 @@ final class FullScreenViewer {
         window.viewer = viewer
         window.model = model
         window.onClose = { [weak self] in self?.close() }
-        window.contentView = NSHostingView(
+        let hostingView = NSHostingView(
             rootView: ViewerView(viewer: viewer, close: { [weak self] in self?.close() }).environment(model)
         )
+        // The window keeps the size of the screen. The content must not resize it.
+        hostingView.sizingOptions = []
+        window.contentView = hostingView
+        window.setFrame(screen.frame, display: false)
 
         if self.window == nil {
             savedPresentation = NSApp.presentationOptions

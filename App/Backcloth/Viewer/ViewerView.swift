@@ -9,29 +9,33 @@ struct ViewerView: View {
 
     var body: some View {
         @Bindable var viewer = viewer
-        ZStack {
-            Color.black
-            if let image = viewer.image {
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: viewer.fillsScreen ? .fill : .fit)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                    .animation(.easeInOut(duration: 0.2), value: viewer.fillsScreen)
-            } else {
-                ProgressView().controlSize(.large).tint(.white)
+        // The black area has the size of the screen. The picture is an overlay,
+        // so a picture that fills the screen cannot make the view, and the
+        // controls on top of it, wider than the screen.
+        Color.black
+            .overlay {
+                if let image = viewer.image {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: viewer.fillsScreen ? .fill : .fit)
+                        .animation(.easeInOut(duration: 0.2), value: viewer.fillsScreen)
+                } else {
+                    ProgressView().controlSize(.large).tint(.white)
+                }
             }
-            controls
-                .opacity(viewer.showsControls ? 1 : 0)
-                .animation(.easeOut(duration: 0.25), value: viewer.showsControls)
-        }
-        .ignoresSafeArea()
-        .preferredColorScheme(.dark)
-        .onContinuousHover { _ in viewer.revealControls() }
-        .onChange(of: viewer.showsControls) { _, shows in
-            if !shows { NSCursor.setHiddenUntilMouseMoves(true) }
-        }
+            .clipped()
+            .overlay {
+                controls
+                    .opacity(viewer.showsControls ? 1 : 0)
+                    .animation(.easeOut(duration: 0.25), value: viewer.showsControls)
+            }
+            .ignoresSafeArea()
+            .preferredColorScheme(.dark)
+            .onContinuousHover { _ in viewer.revealControls() }
+            .onChange(of: viewer.showsControls) { _, shows in
+                if !shows { NSCursor.setHiddenUntilMouseMoves(true) }
+            }
     }
 
     private var controls: some View {
