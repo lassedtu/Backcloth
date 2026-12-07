@@ -1,0 +1,198 @@
+import AppKit
+import Core
+import ServiceManagement
+import SwiftUI
+
+/// The keys of settings that more than one view reads.
+enum SettingsKey {
+    /// If `true`, Backcloth stays in the menu bar when its window closes.
+    static let keepsRunning = "keepsRunningInMenuBar"
+    /// If `true`, Discover shows wallpapers from Wallhaven.
+    static let wallhavenEnabled = "providers.wallhaven"
+}
+
+/// The Settings window, with one tab for each area.
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            Tab("General", systemImage: "gearshape") { GeneralSettings() }
+            Tab("Shuffle", systemImage: "shuffle") { ShuffleSettings() }
+            Tab("Library", systemImage: "photo.on.rectangle") { LibrarySettings() }
+            Tab("Discover", systemImage: "sparkle.magnifyingglass") { DiscoverSettings() }
+        }
+        .frame(width: 480)
+        .scenePadding()
+    }
+}
+
+private struct GeneralSettings: View {
+    @AppStorage(SettingsKey.keepsRunning) private var keepsRunning = true
+    @State private var loginStatus = SMAppService.mainApp.status
+    @State private var loginError: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Open at login", isOn: Binding(
+                    get: { loginStatus == .enabled || loginStatus == .requiresApproval },
+                    set: setOpensAtLogin
+                ))
+                if loginStatus == .requiresApproval {
+                    HStack {
+                        Text("macOS needs your approval in Login Items.")
+                            .foregroundStyle(.secondary)
+                        Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                    .font(.callout)
+                }
+                if let loginError {
+                    Text(loginError)
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+            }
+            Section {
+                Toggle("Keep running in the menu bar", isOn: $keepsRunning)
+                Text(keepsRunning
+                    ? "When you close the window, Backcloth stays in the menu bar and continues to shuffle."
+                    : "When you close the window, Backcloth quits and automatic shuffle stops.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            loginStatus = SMAppService.mainApp.status
+        }
+    }
+
+    private func setOpensAtLogin(_ isOn: Bool) {
+        loginError = nil
+        do {
+            if isOn {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            loginError = "Cannot change the login item. \(error.localizedDescription)"
+        }
+        loginStatus = SMAppService.mainApp.status
+    }
+}
+
+private struct ShuffleSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let shuffle = model.shuffle, let store = model.store {
+            @Bindable var shuffle = shuffle
+            @Bindable var model = model
+            Form {
+                Section {
+                    Picker("Change wallpaper", selection: $shuffle.interval) {
+                        ForEach(ShuffleController.Interval.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Pick from", selection: $shuffle.source) {
+                        Text("All Wallpapers").tag(ShuffleController.Source.library)
+                        Text("Favorites").tag(ShuffleController.Source.favorites)
+                        if !store.collections.isEmpty {
+                            Divider()
+                            ForEach(store.collections) { collection in
+                                if let id = collection.id {
+                                    Text(collection.name).tag(ShuffleController.Source.collection(id))
+                                }
+                            }
+                        }
+                    }
+                    Picker("Avoid repeats", selection: $shuffle.repeatWindow) {
+                        ForEach(ShuffleController.RepeatWindow.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                Section {
+                    Picker("With more than one display", selection: $shuffle.differentOnEachDisplay) {
+                        Text("Same wallpaper on all displays").tag(false)
+                        Text("Different wallpaper on each display").tag(true)
+                    }
+                    Picker("Scaling", selection: $model.scaling) {
+                        ForEach(WallpaperScaling.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                } footer: {
+                    Text("Excluded wallpapers and missing files are never picked. When you set a wallpaper yourself, the interval starts again.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+        } else {
+            ContentUnavailableView("The Library Cannot Open", systemImage: "exclamationmark.triangle")
+        }
+    }
+}
+
+private struct LibrarySettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Library folder") {
+                    HStack {
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: model.libraryFolder.path))
+                            .resizable()
+                            .frame(width: 16, height: 16)
+                        Text(model.libraryFolder.path(percentEncoded: false).replacingOccurrences(
+                            of: FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false),
+                            with: "~/"
+                        ))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    }
+                }
+                HStack {
+                    Spacer()
+                    Button("Show in Finder") {
+                        try? FileManager.default.createDirectory(at: model.libraryFolder, withIntermediateDirectories: true)
+                        NSWorkspace.shared.activateFileViewerSelecting([model.libraryFolder])
+                    }
+                    Button("Choose…", action: chooseFolder)
+                }
+            } footer: {
+                Text("Backcloth copies imported and downloaded images into this folder. When you choose another folder, the files that are in the library now stay where they are.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = model.libraryFolder
+        panel.prompt = "Choose"
+        panel.message = "Choose the folder for new wallpapers."
+        if panel.runModal() == .OK, let url = panel.url {
+            model.libraryFolder = url
+        }
+    }
+}
+
+private struct DiscoverSettings: View {
+    @AppStorage(SettingsKey.wallhavenEnabled) private var wallhavenEnabled = true
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Find wallpapers on Wallhaven", isOn: $wallhavenEnabled)
+            } footer: {
+                Text("Backcloth searches wallhaven.cc for safe-for-work wallpapers only. When this is off, Discover is hidden and Backcloth makes no network requests. Downloaded wallpapers stay in your library.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}

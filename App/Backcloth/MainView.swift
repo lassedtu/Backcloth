@@ -41,6 +41,7 @@ struct MainView: View {
     @Environment(AppModel.self) private var model
     @State private var renamingCollectionID: Int64?
     @State private var collectionToDelete: WallpaperCollection?
+    @AppStorage(SettingsKey.wallhavenEnabled) private var wallhavenEnabled = true
 
     var body: some View {
         @Bindable var model = model
@@ -69,6 +70,9 @@ struct MainView: View {
             if case .success(let urls) = result {
                 Task { await model.importItems(urls) }
             }
+        }
+        .onChange(of: wallhavenEnabled, initial: true) { _, enabled in
+            if !enabled, model.sidebarSelection == .discover { model.sidebarSelection = .library }
         }
         .alert(item: $model.alert) { alert in
             Alert(title: Text(alert.title), message: Text(alert.message))
@@ -103,9 +107,11 @@ struct MainView: View {
                 Label("History", systemImage: "clock")
                     .tag(SidebarItem.history)
             }
-            Section("Online") {
-                Label("Discover", systemImage: "sparkle.magnifyingglass")
-                    .tag(SidebarItem.discover)
+            if wallhavenEnabled {
+                Section("Online") {
+                    Label("Discover", systemImage: "sparkle.magnifyingglass")
+                        .tag(SidebarItem.discover)
+                }
             }
             Section {
                 ForEach(store?.collections ?? []) { collection in

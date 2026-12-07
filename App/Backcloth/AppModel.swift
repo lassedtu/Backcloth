@@ -38,7 +38,12 @@ final class AppModel {
     let store: LibraryStore?
 
     /// The folder that the importer copies files into.
-    let libraryFolder: URL
+    var libraryFolder: URL {
+        didSet {
+            UserDefaults.standard.set(libraryFolder.path, forKey: "libraryFolder")
+            if let database { downloads?.importer = LibraryImporter(database: database, folder: libraryFolder) }
+        }
+    }
     /// The search state of Discover. `nil` if the database did not open.
     let discover: DiscoverModel?
     /// The downloads of online wallpapers. `nil` if the database did not open.
@@ -79,7 +84,10 @@ final class AppModel {
     init() {
         let defaults = UserDefaults.standard
         let dataFolder = defaults.string(forKey: "BackclothDataFolder").map { URL(filePath: $0) }
-        libraryFolder = dataFolder?.appending(path: "Library") ?? AppDatabase.defaultLibraryFolder
+        let libraryFolder = dataFolder?.appending(path: "Library")
+            ?? defaults.string(forKey: "libraryFolder").map { URL(filePath: $0, directoryHint: .isDirectory) }
+            ?? AppDatabase.defaultLibraryFolder
+        self.libraryFolder = libraryFolder
         let thumbnails = dataFolder.map { ThumbnailCache(folder: $0.appending(path: "Thumbnails")) } ?? ThumbnailCache()
         let remoteImages = RemoteImageLoader(cacheFolder: dataFolder?.appending(path: "RemoteCache"))
         self.thumbnails = thumbnails

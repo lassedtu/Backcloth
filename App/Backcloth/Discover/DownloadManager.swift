@@ -26,7 +26,8 @@ final class DownloadManager {
     /// The state of each download that is queued, running or failed, by `RemoteWallpaper.id`.
     private(set) var states: [String: State] = [:]
 
-    @ObservationIgnored private let importer: LibraryImporter
+    /// Adds finished downloads to the library. Replace it when the library folder changes.
+    @ObservationIgnored var importer: LibraryImporter
     @ObservationIgnored private var queue: [(item: RemoteWallpaper, completion: ((Wallpaper) -> Void)?)] = []
     @ObservationIgnored private var running = 0
     private let maxConcurrent = 3
