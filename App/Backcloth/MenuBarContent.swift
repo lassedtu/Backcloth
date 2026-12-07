@@ -75,12 +75,20 @@ private struct CurrentWallpaperCard: View {
                 }
             }
         } else {
-            ContentUnavailableView {
-                Label("No Wallpaper from Backcloth", systemImage: "photo.on.rectangle")
-            } description: {
-                Text("Shuffle, or set a wallpaper from the library.")
+            VStack(spacing: 6) {
+                Image(systemName: "photo.on.rectangle")
+                    .font(.title)
+                    .foregroundStyle(.secondary)
+                Text("No Wallpaper from Backcloth")
+                    .font(.headline)
+                Text("Click Next Wallpaper, or set one from the library.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
             .frame(height: 164)
+            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
         }
     }
 }
@@ -145,6 +153,8 @@ private struct ShuffleControls: View {
                 }
             }
             .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -157,11 +167,13 @@ private struct ShuffleControls: View {
         } else if shuffle.isPaused {
             Text("Automatic shuffle is paused.")
         } else if let next = shuffle.nextChange {
-            // A relative time updates by itself. Show the clock time when the change is far away.
-            if next.timeIntervalSinceNow < 3600 {
-                Text("Next change \(next, style: .relative) from now")
-            } else {
-                Text("Next change at \(next, format: .dateTime.hour().minute())")
+            // Update once a minute. A time with seconds that change all the time is a distraction.
+            TimelineView(.everyMinute) { context in
+                if next.timeIntervalSince(context.date) < 3600 {
+                    Text("Next change \(next.formatted(.relative(presentation: .named, unitsStyle: .wide)))")
+                } else {
+                    Text("Next change at \(next, format: .dateTime.hour().minute())")
+                }
             }
         }
     }
