@@ -1,0 +1,6 @@
+hidden/
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
