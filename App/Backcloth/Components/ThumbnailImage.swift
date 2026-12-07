@@ -9,6 +9,8 @@ import SwiftUI
 struct ThumbnailImage: View {
     let wallpaper: Wallpaper
     let maxPixelSize: Int
+    /// `.fit` shows the full image. `.fill` covers the frame and clips the edges.
+    var contentMode: ContentMode = .fit
     @Environment(AppModel.self) private var model
     @State private var loaded: Loaded?
 
@@ -28,7 +30,7 @@ struct ThumbnailImage: View {
             if let image {
                 Image(decorative: image, scale: 1)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .aspectRatio(contentMode: contentMode)
             } else {
                 Rectangle()
                     .fill(.quaternary)

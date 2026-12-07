@@ -1,19 +1,211 @@
 import AppKit
+import Core
 import SwiftUI
 
-/// Shows the items of the menu bar menu.
+/// The panel that opens from the menu bar item: the current wallpaper, shuffle controls and recent wallpapers.
 struct MenuBarContent: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Button("Open Backcloth") {
-            openWindow(id: WindowID.main)
-            NSApp.activate()
+        VStack(alignment: .leading, spacing: 14) {
+            if let store = model.store, let shuffle = model.shuffle {
+                CurrentWallpaperCard(store: store)
+                ShuffleControls(shuffle: shuffle, store: store)
+                RecentWallpapers(store: store)
+            } else {
+                Text("The library cannot open. Open Backcloth for details.")
+                    .foregroundStyle(.secondary)
+            }
+            Divider()
+            HStack {
+                Button("Open Backcloth") {
+                    openWindow(id: WindowID.main)
+                    NSApp.activate()
+                }
+                Spacer()
+                Button("Settings", systemImage: "gearshape") {
+                    openSettings()
+                    NSApp.activate()
+                }
+                .labelStyle(.iconOnly)
+                .help("Settings")
+                Button("Quit", systemImage: "power") { NSApp.terminate(nil) }
+                    .labelStyle(.iconOnly)
+                    .help("Quit Backcloth")
+            }
+            .buttonStyle(.borderless)
         }
-        Divider()
-        Button("Quit Backcloth") {
-            NSApp.terminate(nil)
+        .padding(14)
+        .frame(width: 320)
+    }
+}
+
+/// The wallpaper on the main display, with its name and a heart.
+private struct CurrentWallpaperCard: View {
+    let store: LibraryStore
+    @Environment(AppModel.self) private var model
+
+    private var current: Wallpaper? {
+        let main = model.displays.displays.first(where: \.isMain) ?? model.displays.displays.first
+        guard let main else { return nil }
+        return store.assignments.first { $0.displayID == main.id }?.wallpaperID.flatMap { store.wallpapersByID[$0] }
+    }
+
+    var body: some View {
+        if let wallpaper = current {
+            VStack(alignment: .leading, spacing: 8) {
+                ThumbnailImage(wallpaper: wallpaper, maxPixelSize: TileImageLoader.gridPixelSize, contentMode: .fill)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 164)
+                    .clipShape(.rect(cornerRadius: 10))
+                    .accessibilityLabel("Current wallpaper: \(wallpaper.displayName)")
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(wallpaper.displayName).font(.headline).lineLimit(1)
+                        Text("\(wallpaper.width) × \(wallpaper.height)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    FavoriteButton(isFavorite: wallpaper.isFavorite) {
+                        if let id = wallpaper.id { model.toggleFavorite([id]) }
+                    }
+                }
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No Wallpaper from Backcloth", systemImage: "photo.on.rectangle")
+            } description: {
+                Text("Shuffle, or set a wallpaper from the library.")
+            }
+            .frame(height: 164)
         }
-        .keyboardShortcut("q")
+    }
+}
+
+/// Next, pause, the time of the next change, and the source and interval of shuffle.
+private struct ShuffleControls: View {
+    @Bindable var shuffle: ShuffleController
+    let store: LibraryStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Button {
+                    shuffle.shuffleNow()
+                } label: {
+                    Label("Next Wallpaper", systemImage: "forward.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+
+                if shuffle.interval != .off {
+                    Button {
+                        shuffle.isPaused.toggle()
+                    } label: {
+                        Image(systemName: shuffle.isPaused ? "play.fill" : "pause.fill")
+                            .frame(width: 20)
+                    }
+                    .controlSize(.large)
+                    .help(shuffle.isPaused ? "Resume automatic shuffle" : "Pause automatic shuffle")
+                    .accessibilityLabel(shuffle.isPaused ? "Resume" : "Pause")
+                }
+            }
+
+            status
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                GridRow {
+                    Text("Shuffle")
+                        .foregroundStyle(.secondary)
+                    Picker("Shuffle", selection: $shuffle.source) {
+                        Text("All Wallpapers").tag(ShuffleController.Source.library)
+                        Text("Favorites").tag(ShuffleController.Source.favorites)
+                        if !store.collections.isEmpty {
+                            Divider()
+                            ForEach(store.collections) { collection in
+                                if let id = collection.id {
+                                    Text(collection.name).tag(ShuffleController.Source.collection(id))
+                                }
+                            }
+                        }
+                    }
+                }
+                GridRow {
+                    Text("Change")
+                        .foregroundStyle(.secondary)
+                    Picker("Change", selection: $shuffle.interval) {
+                        ForEach(ShuffleController.Interval.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+            }
+            .labelsHidden()
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if let problem = shuffle.problem {
+            Label(problem, systemImage: "exclamationmark.triangle")
+        } else if shuffle.interval == .off {
+            Text("Automatic shuffle is off.")
+        } else if shuffle.isPaused {
+            Text("Automatic shuffle is paused.")
+        } else if let next = shuffle.nextChange {
+            // A relative time updates by itself. Show the clock time when the change is far away.
+            if next.timeIntervalSinceNow < 3600 {
+                Text("Next change \(next, style: .relative) from now")
+            } else {
+                Text("Next change at \(next, format: .dateTime.hour().minute())")
+            }
+        }
+    }
+}
+
+/// The five most recent wallpapers. A click sets one again.
+private struct RecentWallpapers: View {
+    let store: LibraryStore
+    @Environment(AppModel.self) private var model
+
+    private var recent: [Wallpaper] {
+        var seen: Set<Int64> = []
+        var result: [Wallpaper] = []
+        for entry in store.history where seen.insert(entry.wallpaperID).inserted {
+            if let wallpaper = store.wallpapersByID[entry.wallpaperID], !store.missingIDs.contains(entry.wallpaperID) {
+                result.append(wallpaper)
+            }
+            if result.count == 5 { break }
+        }
+        return result
+    }
+
+    var body: some View {
+        let recent = recent
+        if recent.count > 1 {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Recent")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    ForEach(recent) { wallpaper in
+                        Button {
+                            model.setWallpaper(wallpaper)
+                        } label: {
+                            ThumbnailImage(wallpaper: wallpaper, maxPixelSize: TileImageLoader.gridPixelSize, contentMode: .fill)
+                                .frame(width: 52, height: 34)
+                                .clipShape(.rect(cornerRadius: 5))
+                        }
+                        .buttonStyle(.plain)
+                        .help("Set \(wallpaper.displayName) again")
+                        .accessibilityLabel("Set \(wallpaper.displayName) again")
+                    }
+                }
+            }
+        }
     }
 }

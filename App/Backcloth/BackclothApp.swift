@@ -17,11 +17,22 @@ struct BackclothApp: App {
                     .keyboardShortcut("o")
                     .disabled(model.store == nil)
             }
+            CommandMenu("Wallpaper") {
+                Button("Next Wallpaper") { model.shuffle?.shuffleNow() }
+                    .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                    .disabled(model.shuffle == nil)
+                Button(model.shuffle?.isPaused == true ? "Resume Automatic Shuffle" : "Pause Automatic Shuffle") {
+                    model.shuffle?.isPaused.toggle()
+                }
+                .disabled(model.shuffle == nil || model.shuffle?.interval == .off)
+            }
         }
 
         MenuBarExtra("Backcloth", systemImage: "photo.on.rectangle") {
             MenuBarContent()
+                .environment(model)
         }
+        .menuBarExtraStyle(.window)
     }
 }
 
