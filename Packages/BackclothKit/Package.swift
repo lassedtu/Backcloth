@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v26)],
     products: [
         .library(name: "Core", targets: ["Core"]),
+        .library(name: "Imaging", targets: ["Imaging"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
@@ -15,6 +16,8 @@ let package = Package(
             name: "Core",
             dependencies: [.product(name: "GRDB", package: "GRDB.swift")]
         ),
+        .target(name: "Imaging"),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
+        .testTarget(name: "ImagingTests", dependencies: ["Imaging"]),
     ]
 )
