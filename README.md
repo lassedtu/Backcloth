@@ -30,7 +30,13 @@ xcodebuild test -project Backcloth.xcodeproj -scheme Backcloth -destination 'pla
 |---|---|
 | `App/Backcloth` | The app target: windows, menu bar and settings |
 | `Packages/BackclothKit` | Swift package with the code that does not depend on the UI |
-| `Packages/BackclothKit/Sources/Core` | Database, models and library operations |
+| `Packages/BackclothKit/Sources/Core` | Database, records, library operations and the desktop picture setter |
+| `Packages/BackclothKit/Sources/Imaging` | Thumbnail cache and remote image loader |
+| `Packages/BackclothKit/Sources/Providers` | Online wallpaper providers (Wallhaven) and parallel search |
+
+To test with a separate library, launch the app with
+`-BackclothDataFolder <path>`. The database, the library folder and the
+caches then go in that folder.
 
 ## Signing
 
