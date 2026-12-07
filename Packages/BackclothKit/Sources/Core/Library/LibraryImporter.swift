@@ -8,8 +8,10 @@ import UniformTypeIdentifiers
 public struct ImportResult: Sendable {
     /// The wallpapers that the import added to the library.
     public var imported: [Wallpaper] = []
+    /// The wallpapers in the library that have the same contents as a given file.
+    public var existing: [Wallpaper] = []
     /// The number of files that were already in the library.
-    public var duplicates = 0
+    public var duplicates: Int { existing.count }
     /// The files that the import could not add, with the reason for each.
     public var failures: [(url: URL, reason: String)] = []
 }
@@ -52,10 +54,9 @@ public struct LibraryImporter: Sendable {
         for file in Self.imageFiles(in: urls) {
             if Task.isCancelled { break }
             do {
-                if let wallpaper = try importFile(file) {
-                    result.imported.append(wallpaper)
-                } else {
-                    result.duplicates += 1
+                switch try importFile(file) {
+                case .added(let wallpaper): result.imported.append(wallpaper)
+                case .existing(let wallpaper): result.existing.append(wallpaper)
                 }
             } catch {
                 result.failures.append((file, error.localizedDescription))
@@ -126,15 +127,19 @@ public struct LibraryImporter: Sendable {
         }
     }
 
+    /// The outcome of the import of one file.
+    private enum FileOutcome {
+        case added(Wallpaper)
+        case existing(Wallpaper)
+    }
+
     /// Imports one file.
-    ///
-    /// - Returns: The new wallpaper, or `nil` if the file is a duplicate.
-    private func importFile(_ source: URL) throws -> Wallpaper? {
+    private func importFile(_ source: URL) throws -> FileOutcome {
         let hash = try Self.sha256(of: source)
-        let exists = try database.writer.read { db in
-            try Wallpaper.filter(Wallpaper.Columns.fileHash == hash).fetchCount(db) > 0
+        let existing = try database.writer.read { db in
+            try Wallpaper.filter(Wallpaper.Columns.fileHash == hash).fetchOne(db)
         }
-        if exists { return nil }
+        if let existing { return .existing(existing) }
 
         let info = try ImageInfo(url: source)
         let isInLibrary = source.standardizedFileURL.path.hasPrefix(folder.standardizedFileURL.path + "/")
@@ -158,7 +163,7 @@ public struct LibraryImporter: Sendable {
             if !isInLibrary { try? FileManager.default.removeItem(at: destination) }
             throw error
         }
-        return wallpaper
+        return .added(wallpaper)
     }
 
     /// Returns the image files in a list of files and folders, without duplicate paths.
