@@ -75,3 +75,17 @@ extension AppDatabase {
         }
     }
 }
+
+extension AppDatabase {
+    /// Returns a sequence of the full wallpaper list, newest first.
+    ///
+    /// The sequence yields the current list immediately, and a new list after
+    /// each change to the `wallpaper` table. It delivers values on the main queue.
+    public func wallpaperUpdates() -> some AsyncSequence<[Wallpaper], any Error> {
+        ValueObservation
+            .tracking { db in
+                try Wallpaper.order(Wallpaper.Columns.addedAt.desc, Wallpaper.Columns.id.desc).fetchAll(db)
+            }
+            .values(in: writer)
+    }
+}

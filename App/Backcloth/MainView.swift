@@ -14,6 +14,7 @@ struct MainView: View {
     @State private var selection: SidebarItem? = .library
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
             List(selection: $selection) {
                 Section("Library") {
@@ -37,28 +38,36 @@ struct MainView: View {
                     systemImage: "exclamationmark.triangle",
                     description: Text(error.localizedDescription)
                 )
-            } else {
-                detail(for: selection ?? .library)
+            } else if let library = model.library {
+                detail(for: selection ?? .library, library: library)
             }
         }
         .frame(minWidth: 760, minHeight: 480)
+        .fileImporter(
+            isPresented: $model.isImporterPresented,
+            allowedContentTypes: [.image, .folder],
+            allowsMultipleSelection: true
+        ) { result in
+            if case .success(let urls) = result {
+                Task { await model.importItems(urls) }
+            }
+        }
+        .alert(item: $model.alert) { alert in
+            Alert(title: Text(alert.title), message: Text(alert.message))
+        }
     }
 
     @ViewBuilder
-    private func detail(for item: SidebarItem) -> some View {
+    private func detail(for item: SidebarItem, library: LibraryModel) -> some View {
         switch item {
         case .library:
-            ContentUnavailableView(
-                "No Wallpapers",
-                systemImage: "photo.on.rectangle",
-                description: Text("Wallpapers you import or download appear here.")
-            )
+            LibraryView(filter: .all, library: library)
+                .id(SidebarItem.library)
+                .navigationTitle("All Wallpapers")
         case .favorites:
-            ContentUnavailableView(
-                "No Favorites",
-                systemImage: "heart",
-                description: Text("Wallpapers you mark as favorites appear here.")
-            )
+            LibraryView(filter: .favorites, library: library)
+                .id(SidebarItem.favorites)
+                .navigationTitle("Favorites")
         case .history:
             ContentUnavailableView(
                 "No History",

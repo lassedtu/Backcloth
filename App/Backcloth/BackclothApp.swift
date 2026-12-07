@@ -10,6 +10,14 @@ struct BackclothApp: App {
             MainView()
                 .environment(model)
         }
+        .defaultSize(width: 1240, height: 780)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Import…") { model.isImporterPresented = true }
+                    .keyboardShortcut("o")
+                    .disabled(model.library == nil)
+            }
+        }
 
         MenuBarExtra("Backcloth", systemImage: "photo.on.rectangle") {
             MenuBarContent()

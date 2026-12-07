@@ -22,6 +22,8 @@ targets:
     dependencies:
       - package: BackclothKit
         product: Core
+      - package: BackclothKit
+        product: Imaging
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lassedtu.Backcloth
@@ -44,5 +46,6 @@ schemes:
       config: Debug
       targets:
         - package: BackclothKit/CoreTests
+        - package: BackclothKit/ImagingTests
     archive:
       config: Release

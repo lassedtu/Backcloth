@@ -51,6 +51,17 @@
                ReferencedContainer = "container:Packages/BackclothKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ImagingTests"
+               BuildableName = "ImagingTests"
+               BlueprintName = "ImagingTests"
+               ReferencedContainer = "container:Packages/BackclothKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

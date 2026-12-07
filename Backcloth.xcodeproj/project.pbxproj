@@ -8,17 +8,30 @@
 
 /* Begin PBXBuildFile section */
 		058466C2830158B98F7FC743 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 664C4FAF694C2913F9AB8634 /* MainView.swift */; };
+		21BD904D3FAFF6FBC35EA87E /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89364C189DD2BBD609113FA /* LibraryView.swift */; };
 		4C473A6DA977A8EC7DCAAFB2 /* BackclothApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E8798F5CEB4467B1094196 /* BackclothApp.swift */; };
+		676249873D21200C407165EB /* WallpaperInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171B0BE9E88CD558F18AC2FB /* WallpaperInspector.swift */; };
+		799EBAA55BCEE3145339FF2A /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABE694EEBE1AAF5DE30121A /* LibraryModel.swift */; };
+		9F0E17A8EE9C990ED0E98C8C /* ClosureMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6280FD77329B21581F573ABC /* ClosureMenuItem.swift */; };
 		AF9188C642020CDE9AA9EADA /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E0C44399738D7FF3593F98 /* AppModel.swift */; };
+		BE0FCE9A6AC7EF879FB765EC /* Imaging in Frameworks */ = {isa = PBXBuildFile; productRef = D214DD4B2E845AECED1C7FC3 /* Imaging */; };
 		D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */; };
+		DE0D4E1D7A5555E0D8A5644F /* ThumbnailImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F067A5635E0CB5998977891 /* ThumbnailImage.swift */; };
 		E35D30AFC7050D89476D47D0 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B344E1BF9D67F43B3453C209 /* Core */; };
+		EF6F8E9223FB29E52E4C156A /* WallpaperGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 121ABF3942EE9EA419210A55 /* WallpaperGrid.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0228EA4E864ACC806C5BED6F /* BackclothKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BackclothKit; path = Packages/BackclothKit; sourceTree = SOURCE_ROOT; };
 		07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Backcloth.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		121ABF3942EE9EA419210A55 /* WallpaperGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperGrid.swift; sourceTree = "<group>"; };
+		171B0BE9E88CD558F18AC2FB /* WallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperInspector.swift; sourceTree = "<group>"; };
+		1ABE694EEBE1AAF5DE30121A /* LibraryModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModel.swift; sourceTree = "<group>"; };
+		1F067A5635E0CB5998977891 /* ThumbnailImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailImage.swift; sourceTree = "<group>"; };
 		48E0C44399738D7FF3593F98 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		6280FD77329B21581F573ABC /* ClosureMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosureMenuItem.swift; sourceTree = "<group>"; };
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		D89364C189DD2BBD609113FA /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		E7E8798F5CEB4467B1094196 /* BackclothApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackclothApp.swift; sourceTree = "<group>"; };
 		F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -29,6 +42,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E35D30AFC7050D89476D47D0 /* Core in Frameworks */,
+				BE0FCE9A6AC7EF879FB765EC /* Imaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -42,6 +56,7 @@
 				E7E8798F5CEB4467B1094196 /* BackclothApp.swift */,
 				664C4FAF694C2913F9AB8634 /* MainView.swift */,
 				F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */,
+				AC50A25141FF02223346B4FC /* Library */,
 			);
 			path = Backcloth;
 			sourceTree = "<group>";
@@ -52,6 +67,19 @@
 				07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		AC50A25141FF02223346B4FC /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				6280FD77329B21581F573ABC /* ClosureMenuItem.swift */,
+				1ABE694EEBE1AAF5DE30121A /* LibraryModel.swift */,
+				D89364C189DD2BBD609113FA /* LibraryView.swift */,
+				1F067A5635E0CB5998977891 /* ThumbnailImage.swift */,
+				121ABF3942EE9EA419210A55 /* WallpaperGrid.swift */,
+				171B0BE9E88CD558F18AC2FB /* WallpaperInspector.swift */,
+			);
+			path = Library;
 			sourceTree = "<group>";
 		};
 		AD30E35FAF6CD2BE0931867F /* Packages */ = {
@@ -96,6 +124,7 @@
 			name = Backcloth;
 			packageProductDependencies = (
 				B344E1BF9D67F43B3453C209 /* Core */,
+				D214DD4B2E845AECED1C7FC3 /* Imaging */,
 			);
 			productName = Backcloth;
 			productReference = 07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */;
@@ -145,8 +174,14 @@
 			files = (
 				AF9188C642020CDE9AA9EADA /* AppModel.swift in Sources */,
 				4C473A6DA977A8EC7DCAAFB2 /* BackclothApp.swift in Sources */,
+				9F0E17A8EE9C990ED0E98C8C /* ClosureMenuItem.swift in Sources */,
+				799EBAA55BCEE3145339FF2A /* LibraryModel.swift in Sources */,
+				21BD904D3FAFF6FBC35EA87E /* LibraryView.swift in Sources */,
 				058466C2830158B98F7FC743 /* MainView.swift in Sources */,
 				D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */,
+				DE0D4E1D7A5555E0D8A5644F /* ThumbnailImage.swift in Sources */,
+				EF6F8E9223FB29E52E4C156A /* WallpaperGrid.swift in Sources */,
+				676249873D21200C407165EB /* WallpaperInspector.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -356,6 +391,10 @@
 		B344E1BF9D67F43B3453C209 /* Core */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Core;
+		};
+		D214DD4B2E845AECED1C7FC3 /* Imaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Imaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
