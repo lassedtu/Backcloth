@@ -15,6 +15,7 @@
 		2514DD2F2B57A606B874F357 /* ShuffleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4886AAC6446FC82F9F8B7F86 /* ShuffleController.swift */; };
 		2B9E6AEAF96FDDB689D7034B /* ViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BE2D2EEDDD6FEBB4D352E07 /* ViewerView.swift */; };
 		349F493BDA0AC05E044A7178 /* RemoteWallpaperInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */; };
+		37BF42D166FEDA2DCA694468 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 639C8C6F1F957B0E54493253 /* Assets.xcassets */; };
 		48E3BABD6BC7EEEBAEFCF0AF /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B121B727C65824CE410554 /* LibraryStore.swift */; };
 		4C473A6DA977A8EC7DCAAFB2 /* BackclothApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E8798F5CEB4467B1094196 /* BackclothApp.swift */; };
 		58D54D48BD910E7D413961E1 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B364CD2C05A88C4585D13E25 /* HistoryView.swift */; };
@@ -48,6 +49,7 @@
 		4886AAC6446FC82F9F8B7F86 /* ShuffleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleController.swift; sourceTree = "<group>"; };
 		48E0C44399738D7FF3593F98 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		4DE2C87231548B8AE6A8C9AD /* ViewerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerModel.swift; sourceTree = "<group>"; };
+		639C8C6F1F957B0E54493253 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWallpaperInspector.swift; sourceTree = "<group>"; };
 		85B121B727C65824CE410554 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
@@ -85,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				48E0C44399738D7FF3593F98 /* AppModel.swift */,
+				639C8C6F1F957B0E54493253 /* Assets.xcassets */,
 				E7E8798F5CEB4467B1094196 /* BackclothApp.swift */,
 				664C4FAF694C2913F9AB8634 /* MainView.swift */,
 				F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */,
@@ -217,6 +220,7 @@
 			buildConfigurationList = 4BF1C7D0C40F91AE0AAE5EC3 /* Build configuration list for PBXNativeTarget "Backcloth" */;
 			buildPhases = (
 				EBBC78FA8E5F4E1206484C1D /* Sources */,
+				2B38D1E6B949A0F62D6FBCE7 /* Resources */,
 				1A0EBC2A7F102D87F7CC2873 /* Frameworks */,
 			);
 			buildRules = (
@@ -270,6 +274,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2B38D1E6B949A0F62D6FBCE7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				37BF42D166FEDA2DCA694468 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		EBBC78FA8E5F4E1206484C1D /* Sources */ = {
