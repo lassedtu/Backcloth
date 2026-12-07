@@ -125,20 +125,29 @@ struct MainView: View {
                     }
                 }
             } header: {
-                HStack {
-                    Text("Collections")
-                    Spacer()
-                    Button("New Collection", systemImage: "plus") {
-                        if let id = model.createCollection() {
-                            model.sidebarSelection = .collection(id)
-                            renamingCollectionID = id
-                        }
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("New collection")
-                }
+                Text("Collections")
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack {
+                Button(action: newCollection) {
+                    Label("New Collection", systemImage: "plus")
+                }
+                .buttonStyle(.borderless)
+                .help("Make a collection (⇧⌘N)")
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(model.store == nil)
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func newCollection() {
+        if let id = model.createCollection() {
+            model.sidebarSelection = .collection(id)
+            renamingCollectionID = id
         }
     }
 
