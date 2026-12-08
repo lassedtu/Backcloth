@@ -43,7 +43,14 @@ final class QuickSwitcher {
     private func open() {
         guard let model, let store = model.store else { return }
         if !store.contains(set) { set = .library }
-        let wallpapers = store.wallpapers(in: set).filter { !store.missingIDs.contains($0.id ?? -1) }
+        let sets: [WallpaperSet] = [.library, .favorites] + store.collections.compactMap { $0.id.map(WallpaperSet.collection) }
+        let sources = sets.map { set in
+            SwitcherSource(
+                set: set,
+                title: store.title(of: set),
+                wallpapers: store.wallpapers(in: set).filter { !store.missingIDs.contains($0.id ?? -1) }
+            )
+        }
 
         // Show the switcher on the screen with the pointer, where the user looks.
         let mouse = NSEvent.mouseLocation
@@ -57,10 +64,12 @@ final class QuickSwitcher {
         )
 
         let state = SwitcherState(
-            title: store.title(of: set),
-            wallpapers: wallpapers,
+            sources: sources,
+            sourceIndex: sets.firstIndex(of: set) ?? 0,
             startID: store.currentIDs(on: model.targetDisplayIDs).first
         )
+        // The switcher opens with the set that the user saw last.
+        state.onSourceChange = { [weak self] set in self?.set = set }
         let choose: (Wallpaper) -> Void = { [weak self, weak model] wallpaper in
             model?.setWallpaper(wallpaper)
             self?.close()
@@ -70,8 +79,10 @@ final class QuickSwitcher {
         panel.onResignKey = { [weak self] in self?.close() }
         panel.onKeyDown = { [weak self] event in
             switch event.keyCode {
-            case 123, 126: state.move(by: -1)
-            case 124, 125: state.move(by: 1)
+            case 123: state.move(by: -1)
+            case 124: state.move(by: 1)
+            case 126: state.switchSource(by: -1)
+            case 125: state.switchSource(by: 1)
             case 36, 76: if let selected = state.selected { choose(selected) }
             case 53: self?.close()
             default: return false

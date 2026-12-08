@@ -184,7 +184,7 @@ private struct ShortcutSettings: View {
                     WallpaperSetPicker(title: "Quick switcher shows", selection: $switcher.set, store: store)
                 }
             } footer: {
-                Text("The quick switcher is a strip of wallpapers. Use the arrow keys to choose, type to search, and press Return to set the wallpaper.")
+                Text("The quick switcher is a strip of wallpapers. Use Left and Right to choose, Up and Down to change the set, type to search, and press Return to set the wallpaper. It opens with the set you used last.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

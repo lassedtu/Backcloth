@@ -2,33 +2,72 @@ import Core
 import Observation
 import SwiftUI
 
-/// The search text and the selection of the quick switcher.
+/// One set of wallpapers that the quick switcher can show.
+struct SwitcherSource: Identifiable {
+    let set: WallpaperSet
+    let title: String
+    /// The wallpapers, in library order.
+    let wallpapers: [Wallpaper]
+
+    var id: String { self.set.storageValue }
+}
+
+/// The set, the search text and the selection of the quick switcher.
 ///
 /// The panel changes the selection from its key events, and the view shows it.
 /// So the arrow keys work also when the search field has the focus.
 @MainActor
 @Observable
 final class SwitcherState {
-    let title: String
-    let wallpapers: [Wallpaper]
+    let sources: [SwitcherSource]
+    private(set) var sourceIndex: Int
     var query = "" {
-        didSet {
-            // Keep the selection if it still matches. Else select the first match.
-            if !filtered.contains(where: { $0.id == selectedID }) { selectedID = filtered.first?.id }
-        }
+        didSet { keepSelectionVisible() }
     }
     private(set) var selectedID: Int64?
+    /// Receives the set each time the user changes it.
+    @ObservationIgnored var onSourceChange: ((WallpaperSet) -> Void)?
+    @ObservationIgnored private let startID: Int64?
 
     /// Makes a state.
     ///
     /// - Parameters:
-    ///   - title: The name of the set of wallpapers.
-    ///   - wallpapers: The wallpapers, in library order.
+    ///   - sources: The sets that Up and Down go through. Must not be empty.
+    ///   - sourceIndex: The set to show first.
     ///   - startID: The wallpaper to select first, usually the one on the desktop now.
-    init(title: String, wallpapers: [Wallpaper], startID: Int64?) {
-        self.title = title
-        self.wallpapers = wallpapers
-        selectedID = wallpapers.first { $0.id == startID }?.id ?? wallpapers.first?.id
+    init(sources: [SwitcherSource], sourceIndex: Int, startID: Int64?) {
+        self.sources = sources
+        self.sourceIndex = min(max(sourceIndex, 0), sources.count - 1)
+        self.startID = startID
+        selectStart()
+    }
+
+    var source: SwitcherSource { sources[sourceIndex] }
+    var title: String { source.title }
+    var wallpapers: [Wallpaper] { source.wallpapers }
+
+    /// Shows the next or the previous set. After the last set, the first one comes again.
+    func switchSource(by step: Int) {
+        guard sources.count > 1 else { return }
+        show(sourceIndex: (sourceIndex + step + sources.count) % sources.count)
+    }
+
+    /// Shows a set, for example after a click in the set menu.
+    func show(sourceIndex index: Int) {
+        guard sources.indices.contains(index), index != sourceIndex else { return }
+        sourceIndex = index
+        selectStart()
+        onSourceChange?(source.set)
+    }
+
+    /// Selects the wallpaper on the desktop if the set has it. Else selects the first one.
+    private func selectStart() {
+        selectedID = filtered.first { $0.id == startID }?.id ?? filtered.first?.id
+    }
+
+    /// Keeps the selection if it still matches. Else selects the first match.
+    private func keepSelectionVisible() {
+        if !filtered.contains(where: { $0.id == selectedID }) { selectedID = filtered.first?.id }
     }
 
     /// The wallpapers whose name contains all words of the search text.
@@ -71,6 +110,7 @@ struct QuickSwitcherView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                sourceMenu
             }
             .padding(.horizontal, 6)
 
@@ -89,7 +129,9 @@ struct QuickSwitcherView: View {
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
-                Text("← → to choose · Return to set · Esc to close")
+                Text(state.sources.count > 1
+                    ? "← → to choose · ↑ ↓ to change set · Return to set · Esc to close"
+                    : "← → to choose · Return to set · Esc to close")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -106,6 +148,42 @@ struct QuickSwitcherView: View {
             await Task.yield()
             isSearchFocused = true
         }
+    }
+
+    /// The name of the set. A click opens a list of all sets.
+    private var sourceMenu: some View {
+        Menu {
+            ForEach(Array(state.sources.enumerated()), id: \.element.id) { index, source in
+                Button {
+                    state.show(sourceIndex: index)
+                } label: {
+                    if index == state.sourceIndex {
+                        Label(source.title, systemImage: "checkmark")
+                    } else {
+                        Text(source.title)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(state.title)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .imageScale(.small)
+            }
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .contentTransition(.numericText())
+            .animation(.snappy(duration: 0.18), value: state.sourceIndex)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .help("Change the set (↑ ↓)")
+        .accessibilityLabel("Set: \(state.title)")
     }
 
     private func strip(_ items: [Wallpaper]) -> some View {
