@@ -6,6 +6,7 @@ enum SidebarItem: Hashable {
     case library
     case favorites
     case history
+    case statistics
     case discover
     case collection(Int64)
 
@@ -15,6 +16,7 @@ enum SidebarItem: Hashable {
         case .library: "library"
         case .favorites: "favorites"
         case .history: "history"
+        case .statistics: "statistics"
         case .discover: "discover"
         case .collection(let id): "collection:\(id)"
         }
@@ -26,6 +28,7 @@ enum SidebarItem: Hashable {
         case "library": self = .library
         case "favorites": self = .favorites
         case "history": self = .history
+        case "statistics": self = .statistics
         case "discover": self = .discover
         default:
             guard storageValue.hasPrefix("collection:"),
@@ -106,6 +109,8 @@ struct MainView: View {
                     .tag(SidebarItem.favorites)
                 Label("History", systemImage: "clock")
                     .tag(SidebarItem.history)
+                Label("Statistics", systemImage: "chart.bar")
+                    .tag(SidebarItem.statistics)
             }
             if wallhavenEnabled {
                 Section("Online") {
@@ -175,6 +180,9 @@ struct MainView: View {
         case .history:
             HistoryView(store: store)
                 .navigationTitle("History")
+        case .statistics:
+            StatisticsView(store: store)
+                .navigationTitle("Statistics")
         case .discover:
             if let discover = model.discover {
                 DiscoverView(discover: discover)

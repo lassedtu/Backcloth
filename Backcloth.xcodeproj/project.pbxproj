@@ -27,6 +27,7 @@
 		676249873D21200C407165EB /* WallpaperInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171B0BE9E88CD558F18AC2FB /* WallpaperInspector.swift */; };
 		6AE8A1B8F4B07BDE33B8314D /* DiscoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B8230A0484F90EDDAC937EF /* DiscoverView.swift */; };
 		6BD6C24FC8AEBA336189C47C /* ThumbnailImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B43A6C511F45EDCCECB54BAE /* ThumbnailImage.swift */; };
+		794918BAC24CACA5C90956CE /* StatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA32580E94DECF92C2404FC /* StatisticsView.swift */; };
 		7C507C1F51377E6DE32C55AF /* GlobalShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB42536DA3EACD8C980CCB2 /* GlobalShortcuts.swift */; };
 		84CC6021A22DAEA165046C80 /* WallpaperSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC816B4B5E08D689C101DEC5 /* WallpaperSet.swift */; };
 		8D913653408503C97B09A6F5 /* ChangeNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EFE0DDFF93722A8BD55F9A4 /* ChangeNotifier.swift */; };
@@ -73,6 +74,7 @@
 		8BE2D2EEDDD6FEBB4D352E07 /* ViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerView.swift; sourceTree = "<group>"; };
 		9EB42536DA3EACD8C980CCB2 /* GlobalShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalShortcuts.swift; sourceTree = "<group>"; };
 		A1F15A6DD7B15F87B5F515A3 /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
+		AAA32580E94DECF92C2404FC /* StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsView.swift; sourceTree = "<group>"; };
 		B364CD2C05A88C4585D13E25 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		B43A6C511F45EDCCECB54BAE /* ThumbnailImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailImage.swift; sourceTree = "<group>"; };
 		BDA61D32075E7584591D6BDE /* Tile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tile.swift; sourceTree = "<group>"; };
@@ -127,6 +129,7 @@
 				2C7FE526ADF8660A565505EF /* Settings */,
 				C81F15957CA15D594C612E43 /* Shortcuts */,
 				1932E0842B17B69D48BCB05F /* Shuffle */,
+				EF41B5690BD01061FE48634C /* Statistics */,
 				A16D7B7B8BD8EA244DC0BF1F /* Switcher */,
 				C36D45A97AC3484E7F1C1C25 /* Updates */,
 				E189097ED55F6E2DED6B8235 /* Viewer */,
@@ -259,6 +262,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		EF41B5690BD01061FE48634C /* Statistics */ = {
+			isa = PBXGroup;
+			children = (
+				AAA32580E94DECF92C2404FC /* StatisticsView.swift */,
+			);
+			path = Statistics;
+			sourceTree = "<group>";
+		};
 		F44BE6D1E2C886A4AF19A03C /* History */ = {
 			isa = PBXGroup;
 			children = (
@@ -386,6 +397,7 @@
 				349F493BDA0AC05E044A7178 /* RemoteWallpaperInspector.swift in Sources */,
 				FBC7FB81C6F0F0F9B768263C /* SettingsView.swift in Sources */,
 				2514DD2F2B57A606B874F357 /* ShuffleController.swift in Sources */,
+				794918BAC24CACA5C90956CE /* StatisticsView.swift in Sources */,
 				6BD6C24FC8AEBA336189C47C /* ThumbnailImage.swift in Sources */,
 				BCAA581717C53A14AF2075FF /* Tile.swift in Sources */,
 				958F207E4800F833AF8CF4E5 /* TileGrid.swift in Sources */,
