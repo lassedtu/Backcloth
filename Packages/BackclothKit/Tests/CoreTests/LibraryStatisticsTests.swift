@@ -20,7 +20,7 @@ struct LibraryStatisticsTests {
     @Test func countsTheLibrary() {
         let stats = LibraryStatistics(
             wallpapers: [wallpaper(1, 3840, 2160, favorite: true), wallpaper(2, 1170, 2532, used: false), wallpaper(3, 2000, 2000)],
-            history: [], now: now
+            history: [entry(1, "A", daysAgo: 1), entry(3, "A", daysAgo: 2)], now: now
         )
         #expect(stats.wallpaperCount == 3)
         #expect(stats.favoriteCount == 1)

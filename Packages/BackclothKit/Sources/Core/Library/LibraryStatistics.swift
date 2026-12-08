@@ -18,7 +18,7 @@ public struct LibraryStatistics: Equatable, Sendable {
     public var wallpaperCount = 0
     public var favoriteCount = 0
     public var excludedCount = 0
-    /// The wallpapers that were never set.
+    /// The wallpapers without an entry in the history.
     public var neverUsedCount = 0
     /// The sum of the file sizes, in bytes.
     public var totalBytes: Int64 = 0
@@ -46,7 +46,6 @@ public struct LibraryStatistics: Equatable, Sendable {
         for wallpaper in wallpapers {
             if wallpaper.isFavorite { favoriteCount += 1 }
             if wallpaper.isExcluded { excludedCount += 1 }
-            if wallpaper.lastUsedAt == nil { neverUsedCount += 1 }
             totalBytes += wallpaper.fileSize
             for shape in [LibraryFilter.Shape.landscape, .portrait, .square]
             where LibraryFilter(shape: shape).matches(wallpaper) {
@@ -66,6 +65,7 @@ public struct LibraryStatistics: Equatable, Sendable {
         for entry in history where existing.contains(entry.wallpaperID) {
             counts[entry.wallpaperID, default: []].insert(entry.appliedAt)
         }
+        neverUsedCount = wallpapers.count { $0.id.map { counts[$0] == nil } ?? true }
         mostUsed = counts
             .map { Usage(wallpaperID: $0.key, count: $0.value.count) }
             .sorted { $0.count != $1.count ? $0.count > $1.count : $0.wallpaperID < $1.wallpaperID }
