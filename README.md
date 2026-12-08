@@ -17,7 +17,10 @@ menu bar panel, or turn off "Keep running in the menu bar" in Settings.
 Press Option-Command-B in any app to open the quick switcher, a strip of
 wallpapers. Left and Right choose a wallpaper, Up and Down change between
 all wallpapers, Favorites and each collection. The switcher opens with the
-set you used last. Settings > Shortcuts sets the shortcut.
+set you used last. Command-O, or the Open Backcloth button, opens that set
+in the main window. Settings > Shortcuts sets this shortcut, and optional
+shortcuts to open Backcloth, change to the next wallpaper and add the
+current wallpaper to Favorites.
 
 ## Build
 
