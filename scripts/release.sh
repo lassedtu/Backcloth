@@ -39,6 +39,21 @@ xcodebuild -project Backcloth.xcodeproj -scheme Backcloth -configuration Release
 app="$archive/Products/Applications/Backcloth.app"
 codesign --verify --deep --strict "$app"
 
+# Launch the build with an empty library. A Debug build can hide problems
+# that only a Release build has, for example a framework that does not load.
+smoke=$(mktemp -d)
+"$app/Contents/MacOS/Backcloth" -BackclothDataFolder "$smoke" -ApplePersistenceIgnoreState YES >"$smoke/log" 2>&1 &
+pid=$!
+sleep 5
+if ! kill -0 "$pid" 2>/dev/null; then
+    echo "error: the Release build quit at launch:" >&2
+    cat "$smoke/log" >&2
+    exit 1
+fi
+kill "$pid"
+wait "$pid" 2>/dev/null || true
+rm -rf "$smoke"
+
 # The window contents: the app, a link to Applications and a hidden background image.
 ditto "$app" "$stage/Backcloth.app"
 ln -s /Applications "$stage/Applications"

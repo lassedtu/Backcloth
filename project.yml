@@ -8,7 +8,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.2.1"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   BackclothKit:
@@ -48,6 +48,9 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         ENABLE_HARDENED_RUNTIME: YES
+        # The app is signed ad hoc, so it has no Team ID. With library validation,
+        # the hardened runtime refuses to load the embedded Sparkle framework.
+        CODE_SIGN_ENTITLEMENTS: App/Backcloth/Backcloth.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 schemes:
   Backcloth:
