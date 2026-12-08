@@ -36,6 +36,7 @@ struct StatisticsView: View {
     private func content(_ stats: LibraryStatistics) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                TimeSavedTile(stats: stats)
                 LazyVGrid(columns: Array(repeating: SwiftUI.GridItem(.flexible(), spacing: 14), count: 4), spacing: 14) {
                     StatTile(value: stats.wallpaperCount.formatted(), label: "Wallpapers", systemImage: "photo.on.rectangle")
                     StatTile(value: stats.totalBytes.formatted(.byteCount(style: .file)), label: "On Disk", systemImage: "internaldrive")
@@ -106,6 +107,51 @@ private struct StatSection: View {
             .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The estimate of the saved time, with the actions it counts.
+private struct TimeSavedTile: View {
+    let stats: LibraryStatistics
+
+    private var duration: String {
+        Duration.seconds(stats.timeSaved).formatted(
+            .units(allowed: [.days, .hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2)
+        )
+    }
+
+    private var basis: String {
+        let downloads = stats.downloadedCount == 1 ? "1 download" : "\(stats.downloadedCount.formatted()) downloads"
+        let changes = stats.changeCount == 1 ? "1 wallpaper change" : "\(stats.changeCount.formatted()) wallpaper changes"
+        return "From \(downloads) and \(changes), compared with finding wallpapers on websites and setting them in System Settings."
+    }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "hourglass")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(.tint)
+                .frame(width: 44)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Time Saved")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Text(stats.timeSaved > 0 ? "About \(duration)" : "Nothing yet")
+                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(basis)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .background(.tint.opacity(0.12), in: .rect(cornerRadius: 14))
+        .help("Each download counts \(Int(LibraryStatistics.TimeSaved.perDownload)) seconds, each automatic change \(Int(LibraryStatistics.TimeSaved.perAutomaticChange)) seconds, each change you make in Backcloth \(Int(LibraryStatistics.TimeSaved.perManualChange)) seconds, and each extra display \(Int(LibraryStatistics.TimeSaved.perExtraDisplay)) seconds.")
+        .accessibilityElement(children: .combine)
     }
 }
 
