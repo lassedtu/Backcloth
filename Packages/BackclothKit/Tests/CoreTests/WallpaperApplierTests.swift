@@ -123,4 +123,32 @@ struct WallpaperApplierTests {
         wallpaper.height = height
         #expect(wallpaper.aspectRatioText == expected)
     }
+
+    @Test func syncSetsTheAssignedWallpaperOnAnotherSpace() throws {
+        let applier = WallpaperApplier(database: database, setter: setter)
+        try applier.apply(wallpaper, to: ["A", "B"], scaling: .fit, reason: .manual)
+        // A switch to another Space: display A shows the picture of that Space.
+        setter.pictures["A"] = URL(filePath: "/System/Library/Desktop Pictures/Other.heic")
+        setter.calls.removeAll()
+
+        let changed = applier.syncActiveSpace()
+
+        #expect(changed == ["A"])
+        #expect(setter.calls.map(\.displayID) == ["A"])
+        #expect(setter.calls.first?.scaling == .fit)
+        #expect(setter.pictures["A"] == file)
+        #expect(try database.writer.read { try HistoryEntry.fetchCount($0) } == 2)
+    }
+
+    @Test func syncSkipsMissingFilesAndDisconnectedDisplays() throws {
+        let applier = WallpaperApplier(database: database, setter: setter)
+        try applier.apply(wallpaper, to: ["A", "B"], scaling: .fill, reason: .manual)
+        setter.pictures["A"] = URL(filePath: "/Other.heic")
+        setter.pictures["B"] = nil
+        try FileManager.default.removeItem(at: file)
+        setter.calls.removeAll()
+
+        #expect(applier.syncActiveSpace().isEmpty)
+        #expect(setter.calls.isEmpty)
+    }
 }

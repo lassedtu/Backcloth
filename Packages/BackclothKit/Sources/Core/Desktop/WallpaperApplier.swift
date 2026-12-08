@@ -71,7 +71,8 @@ public struct DesktopSnapshot {
 
 /// Sets desktop pictures through `NSWorkspace`.
 ///
-/// macOS changes the desktop picture of the active Space only.
+/// macOS changes the desktop picture of the active Space only. See
+/// `WallpaperApplier.syncActiveSpace()`.
 public struct SystemDesktopPictureSetter: DesktopPictureSetting {
     /// Makes a setter.
     public init() {}
@@ -167,6 +168,39 @@ public final class WallpaperApplier {
         }
 
         if let firstError { throw firstError }
+    }
+
+    /// Sets the assigned wallpaper on each display of the active Space, if the Space shows another picture.
+    ///
+    /// macOS changes the desktop picture of the active Space only. Call this
+    /// method when the active Space changes, so that every Space shows the
+    /// wallpaper that Backcloth set. The method does not add history entries.
+    /// It skips displays that are not connected and files that are missing.
+    ///
+    /// - Returns: The UUIDs of the displays that changed.
+    @discardableResult
+    public func syncActiveSpace() -> [String] {
+        let pairs: [(DisplayAssignment, Wallpaper)] = (try? database.writer.read { db in
+            try DisplayAssignment.fetchAll(db).compactMap { assignment in
+                guard let id = assignment.wallpaperID, let wallpaper = try Wallpaper.fetchOne(db, key: id) else { return nil }
+                return (assignment, wallpaper)
+            }
+        }) ?? []
+
+        var changed: [String] = []
+        for (assignment, wallpaper) in pairs {
+            guard let current = setter.currentDesktopPicture(displayID: assignment.displayID),
+                  current.url.standardizedFileURL.path != wallpaper.fileURL.standardizedFileURL.path,
+                  FileManager.default.fileExists(atPath: wallpaper.filePath)
+            else { continue }
+            do {
+                try setter.setDesktopPicture(wallpaper.fileURL, scaling: assignment.scaling, displayID: assignment.displayID)
+                changed.append(assignment.displayID)
+            } catch {
+                continue
+            }
+        }
+        return changed
     }
 
     /// Records the desktop pictures and the assignments of displays.
