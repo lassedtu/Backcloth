@@ -32,6 +32,32 @@ public struct LibraryStatistics: Equatable, Sendable {
     public var changesInLastWeek = 0
     /// The wallpapers that were set most often, most often first.
     public var mostUsed: [Usage] = []
+    /// The wallpapers that came from an online provider.
+    public var downloadedCount = 0
+    /// The history entries beyond the first display of each change.
+    public var extraDisplayCount = 0
+
+    /// An estimate of the time that Backcloth saved, compared with finding
+    /// wallpapers on websites and setting them in System Settings.
+    public var timeSaved: TimeInterval {
+        let manualChanges = changeCount - shuffleChangeCount
+        return Double(downloadedCount) * TimeSaved.perDownload
+            + Double(shuffleChangeCount) * TimeSaved.perAutomaticChange
+            + Double(manualChanges) * TimeSaved.perManualChange
+            + Double(extraDisplayCount) * TimeSaved.perExtraDisplay
+    }
+
+    /// The estimates behind `timeSaved`, in seconds.
+    public enum TimeSaved {
+        /// Find a picture on a website, download it, and move it into a folder.
+        public static let perDownload: TimeInterval = 60
+        /// Open System Settings, find a picture, and set it.
+        public static let perAutomaticChange: TimeInterval = 25
+        /// A change in Backcloth takes a few seconds less than in System Settings.
+        public static let perManualChange: TimeInterval = 15
+        /// System Settings needs one more selection for each display.
+        public static let perExtraDisplay: TimeInterval = 10
+    }
 
     /// Calculates the numbers.
     ///
@@ -39,9 +65,16 @@ public struct LibraryStatistics: Equatable, Sendable {
     ///   - wallpapers: All wallpapers of the library.
     ///   - history: All history entries. Entries of deleted wallpapers count
     ///     as changes, but not in `mostUsed`.
+    ///   - downloadedIDs: The IDs of the wallpapers that came from an online provider.
     ///   - now: The current time.
     ///   - mostUsedLimit: The maximum number of items in `mostUsed`.
-    public init(wallpapers: [Wallpaper], history: [HistoryEntry], now: Date = .now, mostUsedLimit: Int = 5) {
+    public init(
+        wallpapers: [Wallpaper],
+        history: [HistoryEntry],
+        downloadedIDs: Set<Int64> = [],
+        now: Date = .now,
+        mostUsedLimit: Int = 5
+    ) {
         wallpaperCount = wallpapers.count
         for wallpaper in wallpapers {
             if wallpaper.isFavorite { favoriteCount += 1 }
@@ -56,6 +89,8 @@ public struct LibraryStatistics: Equatable, Sendable {
         // The entries of one change have the same time, one entry for each display.
         let changes = Dictionary(grouping: history, by: \.appliedAt)
         changeCount = changes.count
+        extraDisplayCount = history.count - changes.count
+        downloadedCount = wallpapers.count { $0.id.map(downloadedIDs.contains) ?? false }
         shuffleChangeCount = changes.values.count { $0.first?.reason == .shuffle }
         let weekAgo = now.addingTimeInterval(-7 * 86_400)
         changesInLastWeek = changes.keys.count { $0 > weekAgo && $0 <= now }
@@ -81,6 +116,7 @@ extension AppDatabase {
             LibraryStatistics(
                 wallpapers: try Wallpaper.fetchAll(db),
                 history: try HistoryEntry.fetchAll(db),
+                downloadedIDs: Set(try Int64.fetchAll(db, sql: "SELECT wallpaperID FROM wallpaperSource")),
                 now: now
             )
         }

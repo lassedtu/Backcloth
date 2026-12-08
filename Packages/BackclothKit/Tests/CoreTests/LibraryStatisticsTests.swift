@@ -45,4 +45,20 @@ struct LibraryStatisticsTests {
         // Wallpaper 99 is deleted, so it is not in the list.
         #expect(stats.mostUsed == [.init(wallpaperID: 1, count: 3), .init(wallpaperID: 2, count: 1)])
     }
+
+    @Test func timeSavedAddsEachAction() {
+        let stats = LibraryStatistics(
+            wallpapers: [wallpaper(1, 1, 1), wallpaper(2, 1, 1)],
+            history: [
+                entry(1, "A", daysAgo: 1, .shuffle), entry(2, "B", daysAgo: 1, .shuffle),
+                entry(1, "A", daysAgo: 2),
+            ],
+            downloadedIDs: [2, 99],
+            now: now
+        )
+        #expect(stats.downloadedCount == 1)
+        #expect(stats.extraDisplayCount == 1)
+        // 60 for the download, 25 for the shuffle, 15 for the manual change, 10 for display B.
+        #expect(stats.timeSaved == 110)
+    }
 }
