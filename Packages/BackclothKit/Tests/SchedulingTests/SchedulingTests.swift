@@ -101,6 +101,45 @@ struct ShuffleEngineTests {
     }
 }
 
+struct FavoriteWeightTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func favoriteShare(weight: Int) -> Double {
+        var favorite = wallpaper(1, now: now)
+        favorite.isFavorite = true
+        let source = [favorite] + (2...4).map { wallpaper($0, now: now) }
+        let engine = ShuffleEngine(avoidRepeatsFor: 0, favoriteWeight: weight)
+        var generator = SeededGenerator(state: 42)
+        let runs = 4000
+        let hits = (0..<runs).count { _ in
+            engine.pick(count: 1, from: source, now: now, using: &generator).first?.id == 1
+        }
+        return Double(hits) / Double(runs)
+    }
+
+    @Test func weightOneTreatsAllTheSame() {
+        // One of four wallpapers: a share of about 0.25.
+        #expect(abs(favoriteShare(weight: 1) - 0.25) < 0.04)
+    }
+
+    @Test func weightThreeTriplesTheChance() {
+        // Three tickets of six: a share of about 0.5.
+        #expect(abs(favoriteShare(weight: 3) - 0.5) < 0.04)
+    }
+
+    @Test func weightDoesNotOverrideTheRepeatWindow() {
+        var favorite = wallpaper(1, now: now)
+        favorite.isFavorite = true
+        favorite.lastUsedAt = now.addingTimeInterval(-60)
+        let engine = ShuffleEngine(avoidRepeatsFor: 3600, favoriteWeight: 10)
+        for seed in 0..<30 {
+            var generator = SeededGenerator(state: UInt64(seed))
+            let pick = engine.pick(count: 1, from: [favorite, wallpaper(2, now: now)], now: now, using: &generator)
+            #expect(pick.first?.id == 2)
+        }
+    }
+}
+
 struct PerDisplayPickTests {
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let engine = ShuffleEngine(avoidRepeatsFor: 0)

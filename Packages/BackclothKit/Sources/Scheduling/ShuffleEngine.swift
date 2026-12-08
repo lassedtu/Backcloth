@@ -5,19 +5,26 @@ import Foundation
 public struct ShuffleEngine: Sendable {
     /// A wallpaper used less than this time ago is a repeat. Zero turns repeat prevention off.
     public var avoidRepeatsFor: TimeInterval
+    /// The chance of a favorite, as a multiple of the chance of another wallpaper. 1 treats all the same.
+    public var favoriteWeight: Int
 
     /// Makes an engine.
     ///
-    /// - Parameter avoidRepeatsFor: The repeat window in seconds. Zero or less turns it off.
-    public init(avoidRepeatsFor: TimeInterval) {
+    /// - Parameters:
+    ///   - avoidRepeatsFor: The repeat window in seconds. Zero or less turns it off.
+    ///   - favoriteWeight: The chance of a favorite, as a multiple of the chance
+    ///     of another wallpaper. Values less than 1 count as 1.
+    public init(avoidRepeatsFor: TimeInterval, favoriteWeight: Int = 1) {
         self.avoidRepeatsFor = max(0, avoidRepeatsFor)
+        self.favoriteWeight = max(1, favoriteWeight)
     }
 
     /// Picks wallpapers for one or more displays.
     ///
     /// The engine never picks an excluded or unavailable wallpaper. It does not
     /// pick a wallpaper that is on a display now, unless that is the only way
-    /// to give each display a wallpaper. It prefers wallpapers outside the
+    /// to give each display a wallpaper. A favorite has `favoriteWeight` times
+    /// the chance of another wallpaper. The engine prefers wallpapers outside the
     /// repeat window. If all of them are inside the window, it picks the one
     /// used longest ago. A wallpaper goes to two displays only when the source
     /// has too few candidates.
@@ -103,8 +110,14 @@ public struct ShuffleEngine: Sendable {
             guard let used = wallpaper.lastUsedAt else { return true }
             return now.timeIntervalSince(used) >= avoidRepeatsFor
         }
-        if let choice = fresh.randomElement(using: &generator) {
-            return choice
+        if !fresh.isEmpty {
+            // Each wallpaper gets a range of tickets. A favorite gets more tickets.
+            let weights = fresh.map { $0.isFavorite ? favoriteWeight : 1 }
+            var ticket = Int.random(in: 0..<weights.reduce(0, +), using: &generator)
+            for (wallpaper, weight) in zip(fresh, weights) {
+                if ticket < weight { return wallpaper }
+                ticket -= weight
+            }
         }
         return pool.min { ($0.lastUsedAt ?? .distantPast) < ($1.lastUsedAt ?? .distantPast) }!
     }
