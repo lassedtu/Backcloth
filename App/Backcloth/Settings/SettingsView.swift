@@ -7,6 +7,8 @@ import SwiftUI
 enum SettingsKey {
     /// If `true`, Backcloth stays in the menu bar when its window closes.
     static let keepsRunning = "keepsRunningInMenuBar"
+    /// If `true`, Backcloth gives each Space the wallpaper that it set, when the Space becomes active.
+    static let sameOnAllSpaces = "sameWallpaperOnAllSpaces"
     /// If `true`, Discover shows wallpapers from Wallhaven.
     static let wallhavenEnabled = "providers.wallhaven"
 }
@@ -27,6 +29,7 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.keepsRunning) private var keepsRunning = true
+    @AppStorage(SettingsKey.sameOnAllSpaces) private var sameOnAllSpaces = true
     @State private var loginStatus = SMAppService.mainApp.status
     @State private var loginError: String?
 
@@ -50,6 +53,14 @@ private struct GeneralSettings: View {
                         .font(.callout)
                         .foregroundStyle(.red)
                 }
+            }
+            Section {
+                Toggle("Same wallpaper on all Spaces", isOn: $sameOnAllSpaces)
+                Text(sameOnAllSpaces
+                    ? "macOS changes the wallpaper of the current Space only. Backcloth changes the other Spaces when you go to them."
+                    : "Each Space keeps its own wallpaper. Backcloth changes the current Space only.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Keep running in the menu bar", isOn: $keepsRunning)

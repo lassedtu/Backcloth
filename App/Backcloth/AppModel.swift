@@ -75,6 +75,7 @@ final class AppModel {
     var toast: Toast?
 
     @ObservationIgnored private let applier: WallpaperApplier?
+    @ObservationIgnored private var spaceObserver: (any NSObjectProtocol)?
 
     /// Opens the library database.
     ///
@@ -116,6 +117,13 @@ final class AppModel {
             shuffle = nil
         }
         shuffle?.start(model: self)
+        // macOS sets the wallpaper of the active Space only. When the user goes
+        // to another Space, give it the wallpaper that Backcloth set.
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncActiveSpace() }
+        }
         discover?.displaySizeProvider = { [weak self] in
             self?.displays.displays.first.map { ($0.pixelWidth, $0.pixelHeight) }
         }
@@ -304,6 +312,12 @@ final class AppModel {
 
     /// The wallpaper whose name field the detail panel focuses, or `nil`.
     var renameRequest: Int64?
+
+    /// Sets the assigned wallpapers on the active Space, if the setting is on.
+    func syncActiveSpace() {
+        guard UserDefaults.standard.object(forKey: SettingsKey.sameOnAllSpaces) as? Bool ?? true else { return }
+        applier?.syncActiveSpace()
+    }
 
     /// Gives a wallpaper a new name. An empty name shows the file name again.
     func rename(_ id: Int64, to name: String) {
