@@ -65,6 +65,7 @@ private struct GeneralSettings: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            NotificationSection()
             Section {
                 Toggle("Keep running in the menu bar", isOn: $keepsRunning)
                 Text(keepsRunning
@@ -92,6 +93,26 @@ private struct GeneralSettings: View {
             loginError = "Cannot change the login item. \(error.localizedDescription)"
         }
         loginStatus = SMAppService.mainApp.status
+    }
+}
+
+private struct NotificationSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var notifier = model.notifier
+        Section {
+            Toggle("Notify me when the wallpaper changes automatically", isOn: $notifier.isEnabled)
+            if notifier.isDenied {
+                HStack {
+                    Text("Notifications for Backcloth are off in System Settings.")
+                        .foregroundStyle(.secondary)
+                    Button("Open System Settings") { notifier.openSystemSettings() }
+                }
+                .font(.callout)
+            }
+        }
+        .task { await notifier.refreshPermission() }
     }
 }
 

@@ -29,6 +29,7 @@
 		6BD6C24FC8AEBA336189C47C /* ThumbnailImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B43A6C511F45EDCCECB54BAE /* ThumbnailImage.swift */; };
 		7C507C1F51377E6DE32C55AF /* GlobalShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB42536DA3EACD8C980CCB2 /* GlobalShortcuts.swift */; };
 		84CC6021A22DAEA165046C80 /* WallpaperSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC816B4B5E08D689C101DEC5 /* WallpaperSet.swift */; };
+		8D913653408503C97B09A6F5 /* ChangeNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EFE0DDFF93722A8BD55F9A4 /* ChangeNotifier.swift */; };
 		92968C2594B46FEB0DA1083C /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = DC0A95A53504273816E22BF2 /* KeyboardShortcuts */; };
 		958F207E4800F833AF8CF4E5 /* TileGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD4831CB050AA904319BAFA /* TileGrid.swift */; };
 		A4575069B40AAA5119F7F96E /* ViewerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE2C87231548B8AE6A8C9AD /* ViewerModel.swift */; };
@@ -60,6 +61,7 @@
 		4886AAC6446FC82F9F8B7F86 /* ShuffleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleController.swift; sourceTree = "<group>"; };
 		48E0C44399738D7FF3593F98 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		4DE2C87231548B8AE6A8C9AD /* ViewerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerModel.swift; sourceTree = "<group>"; };
+		4EFE0DDFF93722A8BD55F9A4 /* ChangeNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeNotifier.swift; sourceTree = "<group>"; };
 		639C8C6F1F957B0E54493253 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWallpaperInspector.swift; sourceTree = "<group>"; };
@@ -118,6 +120,7 @@
 				67FDC5F044618E657FCB8844 /* Grid */,
 				F44BE6D1E2C886A4AF19A03C /* History */,
 				AC50A25141FF02223346B4FC /* Library */,
+				66FB41BDDF2392BE6B269CC3 /* Notifications */,
 				2C7FE526ADF8660A565505EF /* Settings */,
 				C81F15957CA15D594C612E43 /* Shortcuts */,
 				1932E0842B17B69D48BCB05F /* Shuffle */,
@@ -162,6 +165,14 @@
 				07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		66FB41BDDF2392BE6B269CC3 /* Notifications */ = {
+			isa = PBXGroup;
+			children = (
+				4EFE0DDFF93722A8BD55F9A4 /* ChangeNotifier.swift */,
+			);
+			path = Notifications;
 			sourceTree = "<group>";
 		};
 		67FDC5F044618E657FCB8844 /* Grid */ = {
@@ -350,6 +361,7 @@
 			files = (
 				AF9188C642020CDE9AA9EADA /* AppModel.swift in Sources */,
 				4C473A6DA977A8EC7DCAAFB2 /* BackclothApp.swift in Sources */,
+				8D913653408503C97B09A6F5 /* ChangeNotifier.swift in Sources */,
 				5FCEC2E2B4C3B5646BBD8365 /* ClosureMenuItem.swift in Sources */,
 				ABAD0744856C85803369FC3F /* DiscoverModel.swift in Sources */,
 				6AE8A1B8F4B07BDE33B8314D /* DiscoverView.swift in Sources */,

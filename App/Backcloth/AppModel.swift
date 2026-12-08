@@ -54,6 +54,8 @@ final class AppModel {
     let switcher = QuickSwitcher()
     /// Finds and installs new versions of the app.
     let updater = Updater()
+    /// Posts notifications about automatic wallpaper changes.
+    let notifier: ChangeNotifier
 
     /// The selected section of the main window. The app opens on the last one.
     var sidebarSelection: SidebarItem? = .library {
@@ -98,6 +100,7 @@ final class AppModel {
         self.thumbnails = thumbnails
         self.remoteImages = remoteImages
         tileImages = TileImageLoader(thumbnails: thumbnails, remoteImages: remoteImages)
+        notifier = ChangeNotifier(thumbnails: thumbnails)
         targetDisplayID = defaults.string(forKey: "targetDisplayID")
         scaling = defaults.string(forKey: "scaling").flatMap(WallpaperScaling.init) ?? .fill
         sidebarSelection = defaults.string(forKey: "sidebarSelection").flatMap(SidebarItem.init(storageValue:)) ?? .library

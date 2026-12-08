@@ -259,7 +259,11 @@ final class ShuffleController {
         let assignments = differentOnEachDisplay
             ? Array(zip(picks, displayIDs)).map { (wallpaper: $0.0, displayID: $0.1) }
             : displayIDs.map { (wallpaper: picks[0], displayID: $0) }
-        model.apply(assignments, reason: reason, announce: announce)
+        let changed = model.apply(assignments, reason: reason, announce: announce)
         lastChange = .now
+        // A change without a user action gets a notification, if the user wants one.
+        if changed, !announce {
+            model.notifier.notifyAutomaticChange(to: picks[0], from: store.title(of: source))
+        }
     }
 }
