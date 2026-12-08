@@ -77,7 +77,20 @@ final class QuickSwitcher {
 
         let panel = SwitcherPanel(contentRect: frame)
         panel.onResignKey = { [weak self] in self?.close() }
+        let openApp = { [weak self, weak model] in
+            self?.close()
+            model?.sidebarSelection = switch state.source.set {
+            case .library: .library
+            case .favorites: .favorites
+            case .collection(let id): .collection(id)
+            }
+            MainWindow.open()
+        }
         panel.onKeyDown = { [weak self] event in
+            if event.keyCode == 31, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command {
+                openApp()
+                return true
+            }
             switch event.keyCode {
             case 123: state.move(by: -1)
             case 124: state.move(by: 1)
@@ -89,7 +102,7 @@ final class QuickSwitcher {
             }
             return true
         }
-        let view = QuickSwitcherView(state: state, onChoose: choose)
+        let view = QuickSwitcherView(state: state, onChoose: choose, onOpenApp: openApp)
             .environment(model)
         let hostingView = NSHostingView(rootView: view)
         hostingView.sizingOptions = []

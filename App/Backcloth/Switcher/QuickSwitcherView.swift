@@ -94,6 +94,8 @@ final class SwitcherState {
 struct QuickSwitcherView: View {
     @Bindable var state: SwitcherState
     let onChoose: (Wallpaper) -> Void
+    /// Opens the main window at the set that the switcher shows.
+    let onOpenApp: () -> Void
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -129,6 +131,16 @@ struct QuickSwitcherView: View {
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
+                Button(action: onOpenApp) {
+                    Label("Open Backcloth", systemImage: "macwindow")
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .help("Open \(state.title) in Backcloth (⌘O)")
                 Text(state.sources.count > 1
                     ? "← → to choose · ↑ ↓ to change set · Return to set · Esc to close"
                     : "← → to choose · Return to set · Esc to close")
