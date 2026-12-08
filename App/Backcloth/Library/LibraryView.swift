@@ -24,7 +24,7 @@ struct LibraryView: View {
         if case .collection(let id) = scope { id } else { nil }
     }
 
-    private var shuffleSource: ShuffleController.Source {
+    private var shuffleSource: WallpaperSet {
         switch scope {
         case .all: .library
         case .favorites: .favorites

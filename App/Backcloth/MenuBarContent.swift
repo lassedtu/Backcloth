@@ -131,18 +131,7 @@ private struct ShuffleControls: View {
                 GridRow {
                     Text("Shuffle")
                         .foregroundStyle(.secondary)
-                    Picker("Shuffle", selection: $shuffle.source) {
-                        Text("All Wallpapers").tag(ShuffleController.Source.library)
-                        Text("Favorites").tag(ShuffleController.Source.favorites)
-                        if !store.collections.isEmpty {
-                            Divider()
-                            ForEach(store.collections) { collection in
-                                if let id = collection.id {
-                                    Text(collection.name).tag(ShuffleController.Source.collection(id))
-                                }
-                            }
-                        }
-                    }
+                    WallpaperSetPicker(title: "Shuffle", selection: $shuffle.source, store: store)
                 }
                 GridRow {
                     Text("Change")

@@ -7,35 +7,6 @@ import Scheduling
 @MainActor
 @Observable
 final class ShuffleController {
-    /// The wallpapers that shuffle picks from.
-    enum Source: Hashable {
-        case library
-        case favorites
-        case collection(Int64)
-
-        /// The source as text for `UserDefaults`.
-        var storageValue: String {
-            switch self {
-            case .library: "library"
-            case .favorites: "favorites"
-            case .collection(let id): "collection:\(id)"
-            }
-        }
-
-        /// Reads a source from the text of `storageValue`.
-        init?(storageValue: String) {
-            switch storageValue {
-            case "library": self = .library
-            case "favorites": self = .favorites
-            default:
-                guard storageValue.hasPrefix("collection:"),
-                      let id = Int64(storageValue.dropFirst("collection:".count))
-                else { return nil }
-                self = .collection(id)
-            }
-        }
-    }
-
     /// The time between automatic changes.
     enum Interval: Int, CaseIterable, Identifiable {
         case off = 0
@@ -82,7 +53,8 @@ final class ShuffleController {
         }
     }
 
-    var source: Source { didSet { defaults.set(source.storageValue, forKey: Key.source) } }
+    /// The wallpapers that shuffle picks from.
+    var source: WallpaperSet { didSet { defaults.set(source.storageValue, forKey: Key.source) } }
     var interval: Interval {
         didSet {
             // The first automatic change comes one full interval after shuffle turns on.
@@ -133,7 +105,7 @@ final class ShuffleController {
             defaults.removeObject(forKey: Key.interval)
             defaults.set(true, forKey: Key.didResetInterval)
         }
-        source = defaults.string(forKey: Key.source).flatMap(Source.init(storageValue:)) ?? .library
+        source = defaults.string(forKey: Key.source).flatMap(WallpaperSet.init(storageValue:)) ?? .library
         interval = Interval(rawValue: integer(Key.interval, default: Interval.off.rawValue)) ?? .off
         differentOnEachDisplay = defaults.bool(forKey: Key.differentOnEachDisplay)
         repeatWindow = RepeatWindow(rawValue: integer(Key.repeatWindow, default: RepeatWindow.day.rawValue)) ?? .day
@@ -181,17 +153,8 @@ final class ShuffleController {
     ///
     /// - Parameter source: The wallpapers to pick from. `nil` uses `source`.
     ///   Another value applies to this change only and is not saved.
-    func shuffleNow(from source: Source? = nil) {
+    func shuffleNow(from source: WallpaperSet? = nil) {
         shuffle(from: source ?? self.source, reason: .shuffle, announce: true)
-    }
-
-    /// The name of the source for the user interface.
-    func title(of source: Source) -> String {
-        switch source {
-        case .library: "All Wallpapers"
-        case .favorites: "Favorites"
-        case .collection(let id): model?.store?.collections.first { $0.id == id }?.name ?? "Collection"
-        }
     }
 
     private func tick() {
@@ -199,19 +162,15 @@ final class ShuffleController {
         shuffle(from: source, reason: .shuffle, announce: false)
     }
 
-    private func shuffle(from source: Source, reason: HistoryEntry.Reason, announce: Bool) {
+    private func shuffle(from source: WallpaperSet, reason: HistoryEntry.Reason, announce: Bool) {
         guard let model, let store = model.store else { return }
         var source = source
-        if case .collection(let id) = source, !store.collections.contains(where: { $0.id == id }) {
+        if !store.contains(source) {
             // The collection was deleted. Fall back to the full library and save that.
             if source == self.source { self.source = .library }
             source = .library
         }
-        let candidates: [Wallpaper] = switch source {
-        case .library: store.wallpapers
-        case .favorites: store.wallpapers.filter(\.isFavorite)
-        case .collection(let id): store.wallpapers(inCollection: id)
-        }
+        let candidates = store.wallpapers(in: source)
         let displayIDs = model.displays.displays.map(\.id)
         guard !displayIDs.isEmpty else { return }
 
@@ -225,7 +184,7 @@ final class ShuffleController {
             using: &generator
         )
         guard !picks.isEmpty else {
-            let message = "\(title(of: source)) has no other wallpapers to shuffle."
+            let message = "\(store.title(of: source)) has no other wallpapers to shuffle."
             if announce {
                 model.toast = Toast(message: message, systemImage: "exclamationmark.triangle")
             } else {

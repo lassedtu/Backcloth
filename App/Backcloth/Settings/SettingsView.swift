@@ -104,18 +104,7 @@ private struct ShuffleSettings: View {
                     Picker("Change wallpaper", selection: $shuffle.interval) {
                         ForEach(ShuffleController.Interval.allCases) { Text($0.title).tag($0) }
                     }
-                    Picker("Pick from", selection: $shuffle.source) {
-                        Text("All Wallpapers").tag(ShuffleController.Source.library)
-                        Text("Favorites").tag(ShuffleController.Source.favorites)
-                        if !store.collections.isEmpty {
-                            Divider()
-                            ForEach(store.collections) { collection in
-                                if let id = collection.id {
-                                    Text(collection.name).tag(ShuffleController.Source.collection(id))
-                                }
-                            }
-                        }
-                    }
+                    WallpaperSetPicker(title: "Pick from", selection: $shuffle.source, store: store)
                     Picker("Avoid repeats", selection: $shuffle.repeatWindow) {
                         ForEach(ShuffleController.RepeatWindow.allCases) { Text($0.title).tag($0) }
                     }

@@ -23,6 +23,7 @@
 		676249873D21200C407165EB /* WallpaperInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171B0BE9E88CD558F18AC2FB /* WallpaperInspector.swift */; };
 		6AE8A1B8F4B07BDE33B8314D /* DiscoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B8230A0484F90EDDAC937EF /* DiscoverView.swift */; };
 		6BD6C24FC8AEBA336189C47C /* ThumbnailImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B43A6C511F45EDCCECB54BAE /* ThumbnailImage.swift */; };
+		84CC6021A22DAEA165046C80 /* WallpaperSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC816B4B5E08D689C101DEC5 /* WallpaperSet.swift */; };
 		958F207E4800F833AF8CF4E5 /* TileGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD4831CB050AA904319BAFA /* TileGrid.swift */; };
 		A4575069B40AAA5119F7F96E /* ViewerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE2C87231548B8AE6A8C9AD /* ViewerModel.swift */; };
 		ABAD0744856C85803369FC3F /* DiscoverModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6B8723BC37D1E256E5EE7D /* DiscoverModel.swift */; };
@@ -64,6 +65,7 @@
 		DE93E21BE5F4D03EE2BEAA2E /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		E7E8798F5CEB4467B1094196 /* BackclothApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackclothApp.swift; sourceTree = "<group>"; };
 		EAD4831CB050AA904319BAFA /* TileGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileGrid.swift; sourceTree = "<group>"; };
+		EC816B4B5E08D689C101DEC5 /* WallpaperSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperSet.swift; sourceTree = "<group>"; };
 		F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 		FE6B8723BC37D1E256E5EE7D /* DiscoverModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -154,6 +156,7 @@
 				85B121B727C65824CE410554 /* LibraryStore.swift */,
 				D89364C189DD2BBD609113FA /* LibraryView.swift */,
 				171B0BE9E88CD558F18AC2FB /* WallpaperInspector.swift */,
+				EC816B4B5E08D689C101DEC5 /* WallpaperSet.swift */,
 			);
 			path = Library;
 			sourceTree = "<group>";
@@ -315,6 +318,7 @@
 				A4575069B40AAA5119F7F96E /* ViewerModel.swift in Sources */,
 				2B9E6AEAF96FDDB689D7034B /* ViewerView.swift in Sources */,
 				676249873D21200C407165EB /* WallpaperInspector.swift in Sources */,
+				84CC6021A22DAEA165046C80 /* WallpaperSet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
