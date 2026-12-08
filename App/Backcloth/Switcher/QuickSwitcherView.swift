@@ -21,6 +21,8 @@ struct SwitcherSource: Identifiable {
 final class SwitcherState {
     let sources: [SwitcherSource]
     private(set) var sourceIndex: Int
+    /// The direction of the last change of set: 1 for down, -1 for up.
+    private(set) var direction = 1
     var query = "" {
         didSet { keepSelectionVisible() }
     }
@@ -49,16 +51,38 @@ final class SwitcherState {
     /// Shows the next or the previous set. After the last set, the first one comes again.
     func switchSource(by step: Int) {
         guard sources.count > 1 else { return }
-        show(sourceIndex: (sourceIndex + step + sources.count) % sources.count)
+        show(sourceIndex: (sourceIndex + step + sources.count) % sources.count, direction: step)
     }
 
     /// Shows a set, for example after a click in the set menu.
-    func show(sourceIndex index: Int) {
+    ///
+    /// - Parameters:
+    ///   - index: The index of the set in `sources`.
+    ///   - direction: 1 to move the strip up, as to a set below, or -1 to
+    ///     move it down. `nil` uses the order of the sets.
+    func show(sourceIndex index: Int, direction: Int? = nil) {
         guard sources.indices.contains(index), index != sourceIndex else { return }
-        sourceIndex = index
-        selectStart()
+        let direction = direction ?? (index > sourceIndex ? 1 : -1)
+        // The strip that leaves reads its transition from `direction`. So set
+        // the direction in its own update, before the set changes.
+        if direction != self.direction {
+            self.direction = direction
+            DispatchQueue.main.async { self.change(to: index) }
+        } else {
+            change(to: index)
+        }
+    }
+
+    private func change(to index: Int) {
+        withAnimation(Self.switchAnimation) {
+            sourceIndex = index
+            selectStart()
+        }
         onSourceChange?(source.set)
     }
+
+    /// The animation of a change of set.
+    static let switchAnimation = Animation.spring(duration: 0.32, bounce: 0.12)
 
     /// Selects the wallpaper on the desktop if the set has it. Else selects the first one.
     private func selectStart() {
@@ -104,7 +128,7 @@ struct QuickSwitcherView: View {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Search \(state.title)", text: $state.query)
+                TextField("Search", text: $state.query)
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($isSearchFocused)
@@ -112,19 +136,29 @@ struct QuickSwitcherView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: state.direction < 0))
                 sourceMenu
             }
             .padding(.horizontal, 6)
 
-            if filtered.isEmpty {
-                Text(state.wallpapers.isEmpty
-                    ? "\(state.title) has no wallpapers."
-                    : "No wallpapers match \u{201C}\(state.query)\u{201D}.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                strip(filtered)
+            ZStack {
+                Group {
+                    if filtered.isEmpty {
+                        Text(state.wallpapers.isEmpty
+                            ? "\(state.title) has no wallpapers."
+                            : "No wallpapers match \u{201C}\(state.query)\u{201D}.")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        strip(filtered)
+                    }
+                }
+                // A new identity for each set, so the old strip leaves and the new one comes in.
+                .id(state.sourceIndex)
+                .transition(stripTransition)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
 
             HStack {
                 Text(state.selected?.displayName ?? " ")
@@ -180,14 +214,15 @@ struct QuickSwitcherView: View {
             HStack(spacing: 4) {
                 Text(state.title)
                     .lineLimit(1)
+                    .id(state.sourceIndex)
+                    .transition(titleTransition)
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)
             }
             .font(.callout.weight(.medium))
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .contentTransition(.numericText())
-            .animation(.snappy(duration: 0.18), value: state.sourceIndex)
+            .clipped()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -196,6 +231,24 @@ struct QuickSwitcherView: View {
         .glassEffect(.regular.interactive(), in: .capsule)
         .help("Change the set (↑ ↓)")
         .accessibilityLabel("Set: \(state.title)")
+    }
+
+    /// Moves the strip up for a set below, and down for a set above.
+    private var stripTransition: AnyTransition {
+        let down = state.direction > 0
+        return .asymmetric(
+            insertion: .move(edge: down ? .bottom : .top).combined(with: .opacity),
+            removal: .move(edge: down ? .top : .bottom).combined(with: .opacity)
+        )
+    }
+
+    /// Moves the set name in the same direction as the strip, over a short distance.
+    private var titleTransition: AnyTransition {
+        let offset: CGFloat = state.direction > 0 ? 14 : -14
+        return .asymmetric(
+            insertion: .offset(y: offset).combined(with: .opacity),
+            removal: .offset(y: -offset).combined(with: .opacity)
+        )
     }
 
     private func strip(_ items: [Wallpaper]) -> some View {
@@ -212,7 +265,10 @@ struct QuickSwitcherView: View {
                 .padding(.vertical, 6)
             }
             .scrollIndicators(.never)
-            .onChange(of: state.selected?.id, initial: true) { _, id in
+            // A new strip starts at its selection without a scroll animation,
+            // so only the slide of the set change shows.
+            .onAppear { proxy.scrollTo(state.selected?.id, anchor: .center) }
+            .onChange(of: state.selected?.id) { _, id in
                 withAnimation(.snappy(duration: 0.2)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
