@@ -173,6 +173,8 @@ private struct ShuffleControls: View {
             Text("Automatic shuffle is off.")
         } else if shuffle.isPaused {
             Text("Automatic shuffle is paused.")
+        } else if shuffle.isPausedToSavePower {
+            Label("Paused while on battery power.", systemImage: "battery.50percent")
         } else if let next = shuffle.nextChange {
             // Update once a minute. A time with seconds that change all the time is a distraction.
             TimelineView(.everyMinute) { context in

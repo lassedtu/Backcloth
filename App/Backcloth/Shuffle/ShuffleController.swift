@@ -79,6 +79,15 @@ final class ShuffleController {
     var differentOnEachDisplay: Bool { didSet { defaults.set(differentOnEachDisplay, forKey: Key.differentOnEachDisplay) } }
     var repeatWindow: RepeatWindow { didSet { defaults.set(repeatWindow.rawValue, forKey: Key.repeatWindow) } }
     var isPaused: Bool { didSet { defaults.set(isPaused, forKey: Key.isPaused) } }
+    /// If `true`, automatic changes wait while the Mac runs on battery or in Low Power Mode.
+    var pausesToSavePower: Bool {
+        didSet {
+            defaults.set(pausesToSavePower, forKey: Key.pausesToSavePower)
+            updatePowerPause()
+        }
+    }
+    /// `true` while `pausesToSavePower` holds back automatic changes.
+    private(set) var isPausedToSavePower = false
 
     /// The time of the last change, manual or automatic.
     private(set) var lastChange: Date? { didSet { defaults.set(lastChange, forKey: Key.lastChange) } }
@@ -94,6 +103,7 @@ final class ShuffleController {
         static let differentOnEachDisplay = "shuffle.differentOnEachDisplay"
         static let repeatWindow = "shuffle.repeatWindow"
         static let isPaused = "shuffle.isPaused"
+        static let pausesToSavePower = "shuffle.pausesToSavePower"
         static let lastChange = "shuffle.lastChange"
         static let didResetInterval = "shuffle.didResetInterval"
     }
@@ -133,12 +143,13 @@ final class ShuffleController {
         differentOnEachDisplay = defaults.bool(forKey: Key.differentOnEachDisplay)
         repeatWindow = RepeatWindow(rawValue: integer(Key.repeatWindow, default: RepeatWindow.day.rawValue)) ?? .day
         isPaused = defaults.bool(forKey: Key.isPaused)
+        pausesToSavePower = defaults.bool(forKey: Key.pausesToSavePower)
         lastChange = defaults.object(forKey: Key.lastChange) as? Date
     }
 
     /// The time of the next automatic change, or `nil` if shuffle is off or paused.
     var nextChange: Date? {
-        guard !isPaused else { return nil }
+        guard !isPaused, !isPausedToSavePower else { return nil }
         return schedule.nextChange(after: .now)
     }
 
@@ -198,8 +209,15 @@ final class ShuffleController {
         shuffle(from: source ?? activeSource, reason: .shuffle, announce: true)
     }
 
+    private func updatePowerPause() {
+        isPausedToSavePower = pausesToSavePower && PowerState.savesPower
+    }
+
+    /// Runs every 30 seconds and after wake. A change that is due while the
+    /// Mac saves power happens on the first check after it stops.
     private func tick() {
-        guard !isPaused, schedule.isDue(at: .now) else { return }
+        updatePowerPause()
+        guard !isPaused, !isPausedToSavePower, schedule.isDue(at: .now) else { return }
         shuffle(from: activeSource, reason: .shuffle, announce: false)
     }
 

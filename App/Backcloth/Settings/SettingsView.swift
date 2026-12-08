@@ -112,6 +112,7 @@ private struct ShuffleSettings: View {
                     Picker("Avoid repeats", selection: $shuffle.repeatWindow) {
                         ForEach(ShuffleController.RepeatWindow.allCases) { Text($0.title).tag($0) }
                     }
+                    Toggle("Pause on battery power and in Low Power Mode", isOn: $shuffle.pausesToSavePower)
                 }
                 Section {
                     Toggle("Match Light and Dark Mode", isOn: $shuffle.matchesAppearance)
