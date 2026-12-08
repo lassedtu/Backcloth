@@ -151,6 +151,11 @@ private struct ShuffleSettings: View {
                         Text("Same wallpaper on all displays").tag(false)
                         Text("Different wallpaper on each display").tag(true)
                     }
+                    if shuffle.differentOnEachDisplay, model.displays.displays.count > 1 {
+                        ForEach(model.displays.displays) { display in
+                            DisplaySetPicker(display: display, shuffle: shuffle, store: store)
+                        }
+                    }
                     Picker("Scaling", selection: $model.scaling) {
                         ForEach(WallpaperScaling.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -193,6 +198,32 @@ private struct ShortcutSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// The set of one display: the shared set of shuffle, or a set of its own.
+private struct DisplaySetPicker: View {
+    let display: Display
+    @Bindable var shuffle: ShuffleController
+    let store: LibraryStore
+
+    var body: some View {
+        Picker(selection: Binding(
+            get: { shuffle.displaySources[display.id] },
+            set: { shuffle.displaySources[display.id] = $0 }
+        )) {
+            Text("Same as Pick From").tag(WallpaperSet?.none)
+            Divider()
+            Text("All Wallpapers").tag(WallpaperSet?.some(.library))
+            Text("Favorites").tag(WallpaperSet?.some(.favorites))
+            ForEach(store.collections) { collection in
+                if let id = collection.id {
+                    Text(collection.name).tag(WallpaperSet?.some(.collection(id)))
+                }
+            }
+        } label: {
+            Label(display.name, systemImage: display.isMain ? "display" : "display.2")
+        }
     }
 }
 

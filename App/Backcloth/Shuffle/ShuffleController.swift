@@ -77,6 +77,11 @@ final class ShuffleController {
     }
     /// If `true`, each display gets its own wallpaper.
     var differentOnEachDisplay: Bool { didSet { defaults.set(differentOnEachDisplay, forKey: Key.differentOnEachDisplay) } }
+    /// The set of each display that does not use `activeSource`, by display UUID.
+    /// Used only when `differentOnEachDisplay` is on.
+    var displaySources: [String: WallpaperSet] {
+        didSet { defaults.set(displaySources.mapValues(\.storageValue), forKey: Key.displaySources) }
+    }
     var repeatWindow: RepeatWindow { didSet { defaults.set(repeatWindow.rawValue, forKey: Key.repeatWindow) } }
     var isPaused: Bool { didSet { defaults.set(isPaused, forKey: Key.isPaused) } }
     /// If `true`, automatic changes wait while the Mac runs on battery or in Low Power Mode.
@@ -101,6 +106,7 @@ final class ShuffleController {
         static let darkSource = "shuffle.darkSource"
         static let interval = "shuffle.interval"
         static let differentOnEachDisplay = "shuffle.differentOnEachDisplay"
+        static let displaySources = "shuffle.displaySources"
         static let repeatWindow = "shuffle.repeatWindow"
         static let isPaused = "shuffle.isPaused"
         static let pausesToSavePower = "shuffle.pausesToSavePower"
@@ -141,6 +147,8 @@ final class ShuffleController {
         darkSource = set(Key.darkSource)
         interval = Interval(rawValue: integer(Key.interval, default: Interval.off.rawValue)) ?? .off
         differentOnEachDisplay = defaults.bool(forKey: Key.differentOnEachDisplay)
+        displaySources = (defaults.dictionary(forKey: Key.displaySources) as? [String: String] ?? [:])
+            .compactMapValues(WallpaperSet.init(storageValue:))
         repeatWindow = RepeatWindow(rawValue: integer(Key.repeatWindow, default: RepeatWindow.day.rawValue)) ?? .day
         isPaused = defaults.bool(forKey: Key.isPaused)
         pausesToSavePower = defaults.bool(forKey: Key.pausesToSavePower)
@@ -231,20 +239,35 @@ final class ShuffleController {
             if darkSource == source { darkSource = .library }
             source = .library
         }
-        let candidates = store.wallpapers(in: source)
         let displayIDs = model.displays.displays.map(\.id)
         guard !displayIDs.isEmpty else { return }
+        // A collection of a display that was deleted no longer applies.
+        displaySources = displaySources.filter { store.contains($0.value) }
 
         var generator = SystemRandomNumberGenerator()
         let engine = ShuffleEngine(avoidRepeatsFor: TimeInterval(repeatWindow.rawValue))
-        let picks = engine.pick(
-            count: differentOnEachDisplay ? displayIDs.count : 1,
-            from: candidates,
-            unavailable: store.missingIDs,
-            current: store.currentIDs(on: displayIDs),
-            using: &generator
-        )
-        guard !picks.isEmpty else {
+        let assignments: [(wallpaper: Wallpaper, displayID: String)]
+        if differentOnEachDisplay {
+            let requests = displayIDs.map { id in
+                DisplayRequest(displayID: id, source: store.wallpapers(in: displaySources[id] ?? source))
+            }
+            let current = Dictionary(
+                store.assignments.compactMap { a in a.wallpaperID.map { (a.displayID, $0) } },
+                uniquingKeysWith: { first, _ in first }
+            )
+            assignments = engine.pick(for: requests, unavailable: store.missingIDs, current: current, using: &generator)
+                .map { (wallpaper: $0.wallpaper, displayID: $0.displayID) }
+        } else {
+            let pick = engine.pick(
+                count: 1,
+                from: store.wallpapers(in: source),
+                unavailable: store.missingIDs,
+                current: store.currentIDs(on: displayIDs),
+                using: &generator
+            ).first
+            assignments = pick.map { wallpaper in displayIDs.map { (wallpaper: wallpaper, displayID: $0) } } ?? []
+        }
+        guard let first = assignments.first?.wallpaper else {
             let message = "\(store.title(of: source)) has no other wallpapers to shuffle."
             if announce {
                 model.toast = Toast(message: message, systemImage: "exclamationmark.triangle")
@@ -256,14 +279,11 @@ final class ShuffleController {
             return
         }
         problem = nil
-        let assignments = differentOnEachDisplay
-            ? Array(zip(picks, displayIDs)).map { (wallpaper: $0.0, displayID: $0.1) }
-            : displayIDs.map { (wallpaper: picks[0], displayID: $0) }
         let changed = model.apply(assignments, reason: reason, announce: announce)
         lastChange = .now
         // A change without a user action gets a notification, if the user wants one.
         if changed, !announce {
-            model.notifier.notifyAutomaticChange(to: picks[0], from: store.title(of: source))
+            model.notifier.notifyAutomaticChange(to: first, from: store.title(of: source))
         }
     }
 }
