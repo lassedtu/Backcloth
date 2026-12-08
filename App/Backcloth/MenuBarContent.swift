@@ -10,6 +10,17 @@ struct MenuBarContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if let version = model.updater.availableVersion {
+                Button {
+                    model.updater.checkForUpdates()
+                } label: {
+                    Label("Backcloth \(version) is available", systemImage: "arrow.down.circle.fill")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+                .tint(.accentColor)
+                .help("Show the update")
+            }
             if let store = model.store, let shuffle = model.shuffle {
                 CurrentWallpaperCard(store: store)
                 ShuffleControls(shuffle: shuffle, store: store)
@@ -25,6 +36,12 @@ struct MenuBarContent: View {
                     NSApp.activate()
                 }
                 Spacer()
+                Button("Check for Updates", systemImage: "arrow.triangle.2.circlepath") {
+                    model.updater.checkForUpdates()
+                }
+                .labelStyle(.iconOnly)
+                .help("Check for updates")
+                .disabled(!model.updater.canCheckForUpdates)
                 Button("Settings", systemImage: "gearshape") {
                     openSettings()
                     NSApp.activate()

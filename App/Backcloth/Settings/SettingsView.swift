@@ -23,6 +23,7 @@ struct SettingsView: View {
             Tab("Switcher", systemImage: "rectangle.on.rectangle") { SwitcherSettings() }
             Tab("Library", systemImage: "photo.on.rectangle") { LibrarySettings() }
             Tab("Discover", systemImage: "sparkle.magnifyingglass") { DiscoverSettings() }
+            Tab("Updates", systemImage: "arrow.triangle.2.circlepath") { UpdateSettings() }
         }
         .frame(width: 480)
         .scenePadding()
@@ -214,6 +215,43 @@ private struct DiscoverSettings: View {
                 Text("Backcloth searches wallhaven.cc for safe-for-work wallpapers only. When this is off, Discover is hidden and Backcloth makes no network requests. Downloaded wallpapers stay in your library.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct UpdateSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var updater = model.updater
+        Form {
+            Section {
+                Toggle("Check for updates automatically", isOn: $updater.automaticallyChecks)
+                Toggle("Download and install updates automatically", isOn: $updater.automaticallyInstalls)
+                    .disabled(!updater.automaticallyChecks)
+            } footer: {
+                Text(updater.automaticallyInstalls && updater.automaticallyChecks
+                    ? "Backcloth downloads updates in the background and installs them when it quits."
+                    : "Backcloth checks once a day and asks before it installs an update.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                LabeledContent("Version", value: updater.currentVersion)
+                LabeledContent("Last checked") {
+                    if let lastCheck = updater.lastCheck {
+                        Text(lastCheck, format: .relative(presentation: .named))
+                    } else {
+                        Text("Never")
+                    }
+                }
+                HStack {
+                    Spacer()
+                    Button("Check Now") { updater.checkForUpdates() }
+                        .disabled(!updater.canCheckForUpdates)
+                }
             }
         }
         .formStyle(.grouped)

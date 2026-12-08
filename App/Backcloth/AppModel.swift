@@ -52,6 +52,8 @@ final class AppModel {
     let shuffle: ShuffleController?
     /// The strip of wallpapers that a global keyboard shortcut opens.
     let switcher = QuickSwitcher()
+    /// Finds and installs new versions of the app.
+    let updater = Updater()
 
     /// The selected section of the main window. The app opens on the last one.
     var sidebarSelection: SidebarItem? = .library {
@@ -120,6 +122,7 @@ final class AppModel {
         }
         shuffle?.start(model: self)
         switcher.start(model: self)
+        announceUpdateIfNeeded()
         // macOS sets the wallpaper of the active Space only. When the user goes
         // to another Space, give it the wallpaper that Backcloth set.
         spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -315,6 +318,20 @@ final class AppModel {
 
     /// The wallpaper whose name field the detail panel focuses, or `nil`.
     var renameRequest: Int64?
+
+    /// Shows a toast after the first launch of a new version, with a link to its release notes.
+    private func announceUpdateIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String else { return }
+        let previous = defaults.string(forKey: "lastLaunchedVersion")
+        defaults.set(version, forKey: "lastLaunchedVersion")
+        guard let previous, previous != version else { return }
+        toast = Toast(message: "Backcloth was updated to \(version).", systemImage: "sparkles", actionTitle: "What\u{2019}s New") {
+            if let url = URL(string: "https://github.com/lassedtu/Backcloth/releases/tag/v\(version)") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
 
     /// Sets the assigned wallpapers on the active Space, if the setting is on.
     func syncActiveSpace() {

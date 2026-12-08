@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		01CA1461C3F1711E58990324 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE93E21BE5F4D03EE2BEAA2E /* DownloadManager.swift */; };
 		058466C2830158B98F7FC743 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 664C4FAF694C2913F9AB8634 /* MainView.swift */; };
+		071537882416FE663B499B16 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFD53A87A4C8F9C2FC6EAFDF /* Updater.swift */; };
 		0FA90D572CB00EF96AE51194 /* QuickSwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF3DD2E457D0A8D90511B95 /* QuickSwitcherView.swift */; };
 		1653292D446FDBFB04058AE0 /* GridItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2463A4EEAA6A7AB2E9FE86E0 /* GridItem.swift */; };
 		1CA26B86956B7C2A0B4BF53B /* Scheduling in Frameworks */ = {isa = PBXBuildFile; productRef = 8DCD113C8D4397538CDCDE8D /* Scheduling */; };
@@ -35,6 +36,7 @@
 		BE0FCE9A6AC7EF879FB765EC /* Imaging in Frameworks */ = {isa = PBXBuildFile; productRef = D214DD4B2E845AECED1C7FC3 /* Imaging */; };
 		C885DB36AEF185DF50608F09 /* Providers in Frameworks */ = {isa = PBXBuildFile; productRef = 18C67B2A020E8C22797C783F /* Providers */; };
 		D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */; };
+		DE077C0D67C8057FC7476CBB /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D27F55D004EA8250268627D0 /* Sparkle */; };
 		E0C6ED9674388CF54CD1D60C /* FullScreenViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBF16D098112A336B52C7B8 /* FullScreenViewer.swift */; };
 		E35D30AFC7050D89476D47D0 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B344E1BF9D67F43B3453C209 /* Core */; };
 		E92776A0688C50C12C9B8F6E /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F15A6DD7B15F87B5F515A3 /* ToastView.swift */; };
@@ -57,6 +59,7 @@
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWallpaperInspector.swift; sourceTree = "<group>"; };
 		785B6D42DDA9AF9D208E9697 /* QuickSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSwitcher.swift; sourceTree = "<group>"; };
+		7F7CEFB485540323354AE0FA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		85B121B727C65824CE410554 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		8BE2D2EEDDD6FEBB4D352E07 /* ViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerView.swift; sourceTree = "<group>"; };
 		A1F15A6DD7B15F87B5F515A3 /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
@@ -66,6 +69,7 @@
 		BFBF16D098112A336B52C7B8 /* FullScreenViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullScreenViewer.swift; sourceTree = "<group>"; };
 		C4F556B11DF3F8767212EB45 /* ClosureMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosureMenuItem.swift; sourceTree = "<group>"; };
 		CCF3DD2E457D0A8D90511B95 /* QuickSwitcherView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSwitcherView.swift; sourceTree = "<group>"; };
+		CFD53A87A4C8F9C2FC6EAFDF /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		D89364C189DD2BBD609113FA /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		DE93E21BE5F4D03EE2BEAA2E /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		E7E8798F5CEB4467B1094196 /* BackclothApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackclothApp.swift; sourceTree = "<group>"; };
@@ -85,6 +89,7 @@
 				C885DB36AEF185DF50608F09 /* Providers in Frameworks */,
 				1CA26B86956B7C2A0B4BF53B /* Scheduling in Frameworks */,
 				92968C2594B46FEB0DA1083C /* KeyboardShortcuts in Frameworks */,
+				DE077C0D67C8057FC7476CBB /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -97,6 +102,7 @@
 				48E0C44399738D7FF3593F98 /* AppModel.swift */,
 				639C8C6F1F957B0E54493253 /* Assets.xcassets */,
 				E7E8798F5CEB4467B1094196 /* BackclothApp.swift */,
+				7F7CEFB485540323354AE0FA /* Info.plist */,
 				664C4FAF694C2913F9AB8634 /* MainView.swift */,
 				F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */,
 				FAEC4F1C56CC84926633A384 /* Components */,
@@ -107,6 +113,7 @@
 				2C7FE526ADF8660A565505EF /* Settings */,
 				1932E0842B17B69D48BCB05F /* Shuffle */,
 				A16D7B7B8BD8EA244DC0BF1F /* Switcher */,
+				C36D45A97AC3484E7F1C1C25 /* Updates */,
 				E189097ED55F6E2DED6B8235 /* Viewer */,
 			);
 			path = Backcloth;
@@ -185,6 +192,14 @@
 			path = Packages;
 			sourceTree = "<group>";
 		};
+		C36D45A97AC3484E7F1C1C25 /* Updates */ = {
+			isa = PBXGroup;
+			children = (
+				CFD53A87A4C8F9C2FC6EAFDF /* Updater.swift */,
+			);
+			path = Updates;
+			sourceTree = "<group>";
+		};
 		CFE28DC85A4F28780B3E9E6B = {
 			isa = PBXGroup;
 			children = (
@@ -253,6 +268,7 @@
 				18C67B2A020E8C22797C783F /* Providers */,
 				8DCD113C8D4397538CDCDE8D /* Scheduling */,
 				DC0A95A53504273816E22BF2 /* KeyboardShortcuts */,
+				D27F55D004EA8250268627D0 /* Sparkle */,
 			);
 			productName = Backcloth;
 			productReference = 07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */;
@@ -284,6 +300,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				18D5B43E60F8011B4A174540 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
+				AF5F19497A34349C8BF485F9 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				67B32737BBC044A23A1FB8B6 /* XCLocalSwiftPackageReference "Packages/BackclothKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -335,6 +352,7 @@
 				BCAA581717C53A14AF2075FF /* Tile.swift in Sources */,
 				958F207E4800F833AF8CF4E5 /* TileGrid.swift in Sources */,
 				E92776A0688C50C12C9B8F6E /* ToastView.swift in Sources */,
+				071537882416FE663B499B16 /* Updater.swift in Sources */,
 				A4575069B40AAA5119F7F96E /* ViewerModel.swift in Sources */,
 				2B9E6AEAF96FDDB689D7034B /* ViewerView.swift in Sources */,
 				676249873D21200C407165EB /* WallpaperInspector.swift in Sources */,
@@ -421,6 +439,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Backcloth/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Backcloth;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -502,6 +521,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Backcloth/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Backcloth;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -553,6 +573,14 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		AF5F19497A34349C8BF485F9 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -571,6 +599,11 @@
 		D214DD4B2E845AECED1C7FC3 /* Imaging */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Imaging;
+		};
+		D27F55D004EA8250268627D0 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AF5F19497A34349C8BF485F9 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		DC0A95A53504273816E22BF2 /* KeyboardShortcuts */ = {
 			isa = XCSwiftPackageProductDependency;

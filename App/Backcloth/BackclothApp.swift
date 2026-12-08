@@ -13,6 +13,10 @@ struct BackclothApp: App {
         }
         .defaultSize(width: 1240, height: 780)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates\u{2026}") { model.updater.checkForUpdates() }
+                    .disabled(!model.updater.canCheckForUpdates)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Import…") { model.isImporterPresented = true }
                     .keyboardShortcut("o")
