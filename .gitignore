@@ -5,3 +5,7 @@ DerivedData/
 .build/
 .swiftpm/
 build/
+
+# The Sparkle private signing key. Never commit it.
+sparkle-private-key
+*.sparkle-key
