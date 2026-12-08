@@ -16,6 +16,8 @@ struct LibraryView: View {
     @Environment(AppModel.self) private var model
     @State private var selection: Set<Int64> = []
     @State private var searchText = ""
+    @State private var shape: LibraryFilter.Shape = .any
+    @State private var fitsDisplays = false
     @AppStorage("librarySort") private var sort: LibraryStore.Sort = .dateAdded
     @AppStorage("showsInspector") private var showsInspector = true
     @State private var pendingDeletion: [Wallpaper] = []
@@ -48,9 +50,23 @@ struct LibraryView: View {
         }
     }
 
+    /// The size that covers each connected display without upscaling.
+    private var displaysSize: LibraryFilter.PixelSize? {
+        let displays = model.displays.displays
+        guard !displays.isEmpty else { return nil }
+        return .init(width: displays.map(\.pixelWidth).max()!, height: displays.map(\.pixelHeight).max()!)
+    }
+
+    private var filter: LibraryFilter {
+        LibraryFilter(shape: shape, minimumSize: fitsDisplays ? displaysSize : nil)
+    }
+
     private var wallpapers: [Wallpaper] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        let list = query.isEmpty ? scopedWallpapers : scopedWallpapers.filter { $0.displayName.localizedStandardContains(query) }
+        let filter = filter
+        let list = scopedWallpapers.filter { wallpaper in
+            (query.isEmpty || wallpaper.displayName.localizedStandardContains(query)) && filter.matches(wallpaper)
+        }
         return store.sorted(list, by: sort)
     }
 
@@ -121,6 +137,26 @@ struct LibraryView: View {
                 Button("Shuffle", systemImage: "shuffle") { model.shuffle?.shuffleNow(from: shuffleSource) }
                     .help("Set a random wallpaper from \(shuffleSourceName)")
                     .disabled(scopedWallpapers.isEmpty)
+                Menu {
+                    Picker("Shape", selection: $shape) {
+                        ForEach(LibraryFilter.Shape.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    Section("Size") {
+                        Toggle("Sharp on My Displays", isOn: $fitsDisplays)
+                    }
+                    if filter.isActive {
+                        Divider()
+                        Button("Clear Filters", action: clearFilters)
+                    }
+                } label: {
+                    Label("Filter", systemImage: filter.isActive
+                        ? "line.3.horizontal.decrease.circle.fill"
+                        : "line.3.horizontal.decrease.circle")
+                }
+                .help(fitsDisplays
+                    ? "Filter wallpapers. Sharp on My Displays shows images of at least \(displaysSize.map { "\($0.width) × \($0.height)" } ?? "the display size") pixels."
+                    : "Filter wallpapers by shape and size")
                 Menu("Sort By", systemImage: "arrow.up.arrow.down") {
                     Picker("Sort By", selection: $sort) {
                         ForEach(LibraryStore.Sort.allCases) { Text($0.title).tag($0) }
@@ -209,6 +245,16 @@ struct LibraryView: View {
     private var emptyState: some View {
         if !searchText.isEmpty {
             ContentUnavailableView.search(text: searchText)
+        } else if filter.isActive, !scopedWallpapers.isEmpty {
+            ContentUnavailableView {
+                Label("No Wallpapers Match the Filter", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text(fitsDisplays
+                    ? "No \(shape == .any ? "" : shape.title.lowercased() + " ")wallpapers here are large enough to look sharp on your displays."
+                    : "No \(shape.title.lowercased()) wallpapers here.")
+            } actions: {
+                Button("Clear Filters", action: clearFilters)
+            }
         } else {
             switch scope {
             case .all:
@@ -234,6 +280,11 @@ struct LibraryView: View {
                 )
             }
         }
+    }
+
+    private func clearFilters() {
+        shape = .any
+        fitsDisplays = false
     }
 
     private func contextMenu(for wallpapers: [Wallpaper]) -> NSMenu? {
