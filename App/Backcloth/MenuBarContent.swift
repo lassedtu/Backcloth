@@ -143,7 +143,13 @@ private struct ShuffleControls: View {
                 GridRow {
                     Text("Shuffle")
                         .foregroundStyle(.secondary)
-                    WallpaperSetPicker(title: "Shuffle", selection: $shuffle.source, store: store)
+                    if shuffle.matchesAppearance {
+                        Text("\(store.title(of: shuffle.activeSource)) (\(shuffle.isDarkMode ? "Dark" : "Light") Mode)")
+                            .lineLimit(1)
+                            .help("Shuffle matches Light and Dark Mode. Change the sets in Settings > Shuffle.")
+                    } else {
+                        WallpaperSetPicker(title: "Shuffle", selection: $shuffle.source, store: store)
+                    }
                 }
                 GridRow {
                     Text("Change")

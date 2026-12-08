@@ -53,8 +53,21 @@ final class ShuffleController {
         }
     }
 
-    /// The wallpapers that shuffle picks from.
+    /// The wallpapers that shuffle picks from, unless `matchesAppearance` is on.
     var source: WallpaperSet { didSet { defaults.set(source.storageValue, forKey: Key.source) } }
+    /// If `true`, shuffle picks from `lightSource` or `darkSource`, and changes
+    /// the wallpaper when macOS switches between Light and Dark Mode.
+    var matchesAppearance: Bool { didSet { defaults.set(matchesAppearance, forKey: Key.matchesAppearance) } }
+    var lightSource: WallpaperSet { didSet { defaults.set(lightSource.storageValue, forKey: Key.lightSource) } }
+    var darkSource: WallpaperSet { didSet { defaults.set(darkSource.storageValue, forKey: Key.darkSource) } }
+    /// `true` while macOS uses Dark Mode.
+    private(set) var isDarkMode = false
+
+    /// The set that shuffle uses now, with the appearance taken into account.
+    var activeSource: WallpaperSet {
+        guard matchesAppearance else { return source }
+        return isDarkMode ? darkSource : lightSource
+    }
     var interval: Interval {
         didSet {
             // The first automatic change comes one full interval after shuffle turns on.
@@ -74,6 +87,9 @@ final class ShuffleController {
     /// so a value that is not saved always means the default.
     private enum Key {
         static let source = "shuffle.source"
+        static let matchesAppearance = "shuffle.matchesAppearance"
+        static let lightSource = "shuffle.lightSource"
+        static let darkSource = "shuffle.darkSource"
         static let interval = "shuffle.interval"
         static let differentOnEachDisplay = "shuffle.differentOnEachDisplay"
         static let repeatWindow = "shuffle.repeatWindow"
@@ -88,6 +104,7 @@ final class ShuffleController {
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
 
     /// Reads the saved settings. Call `start(model:)` to begin.
     ///
@@ -105,7 +122,13 @@ final class ShuffleController {
             defaults.removeObject(forKey: Key.interval)
             defaults.set(true, forKey: Key.didResetInterval)
         }
-        source = defaults.string(forKey: Key.source).flatMap(WallpaperSet.init(storageValue:)) ?? .library
+        func set(_ key: String) -> WallpaperSet {
+            defaults.string(forKey: key).flatMap(WallpaperSet.init(storageValue:)) ?? .library
+        }
+        source = set(Key.source)
+        matchesAppearance = defaults.bool(forKey: Key.matchesAppearance)
+        lightSource = set(Key.lightSource)
+        darkSource = set(Key.darkSource)
         interval = Interval(rawValue: integer(Key.interval, default: Interval.off.rawValue)) ?? .off
         differentOnEachDisplay = defaults.bool(forKey: Key.differentOnEachDisplay)
         repeatWindow = RepeatWindow(rawValue: integer(Key.repeatWindow, default: RepeatWindow.day.rawValue)) ?? .day
@@ -142,6 +165,24 @@ final class ShuffleController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        isDarkMode = Self.appIsDark()
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor in self?.appearanceDidChange() }
+        }
+    }
+
+    private static func appIsDark() -> Bool {
+        NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
+
+    /// Changes the wallpaper when the appearance changes and `matchesAppearance` is on.
+    /// This works also when the interval is off, but not while shuffle is paused.
+    private func appearanceDidChange() {
+        let isDark = Self.appIsDark()
+        guard isDark != isDarkMode else { return }
+        isDarkMode = isDark
+        guard matchesAppearance, !isPaused else { return }
+        shuffle(from: activeSource, reason: .shuffle, announce: false)
     }
 
     /// Records a change, so the next automatic change is one interval later.
@@ -151,23 +192,25 @@ final class ShuffleController {
 
     /// Changes the wallpaper now, with a toast that offers Undo.
     ///
-    /// - Parameter source: The wallpapers to pick from. `nil` uses `source`.
+    /// - Parameter source: The wallpapers to pick from. `nil` uses `activeSource`.
     ///   Another value applies to this change only and is not saved.
     func shuffleNow(from source: WallpaperSet? = nil) {
-        shuffle(from: source ?? self.source, reason: .shuffle, announce: true)
+        shuffle(from: source ?? activeSource, reason: .shuffle, announce: true)
     }
 
     private func tick() {
         guard !isPaused, schedule.isDue(at: .now) else { return }
-        shuffle(from: source, reason: .shuffle, announce: false)
+        shuffle(from: activeSource, reason: .shuffle, announce: false)
     }
 
     private func shuffle(from source: WallpaperSet, reason: HistoryEntry.Reason, announce: Bool) {
         guard let model, let store = model.store else { return }
         var source = source
         if !store.contains(source) {
-            // The collection was deleted. Fall back to the full library and save that.
-            if source == self.source { self.source = .library }
+            // The collection was deleted. Fall back to the full library in each setting that used it.
+            if self.source == source { self.source = .library }
+            if lightSource == source { lightSource = .library }
+            if darkSource == source { darkSource = .library }
             source = .library
         }
         let candidates = store.wallpapers(in: source)

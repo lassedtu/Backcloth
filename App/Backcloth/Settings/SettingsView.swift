@@ -108,9 +108,21 @@ private struct ShuffleSettings: View {
                         ForEach(ShuffleController.Interval.allCases) { Text($0.title).tag($0) }
                     }
                     WallpaperSetPicker(title: "Pick from", selection: $shuffle.source, store: store)
+                        .disabled(shuffle.matchesAppearance)
                     Picker("Avoid repeats", selection: $shuffle.repeatWindow) {
                         ForEach(ShuffleController.RepeatWindow.allCases) { Text($0.title).tag($0) }
                     }
+                }
+                Section {
+                    Toggle("Match Light and Dark Mode", isOn: $shuffle.matchesAppearance)
+                    if shuffle.matchesAppearance {
+                        WallpaperSetPicker(title: "In Light Mode", selection: $shuffle.lightSource, store: store)
+                        WallpaperSetPicker(title: "In Dark Mode", selection: $shuffle.darkSource, store: store)
+                    }
+                } footer: {
+                    Text("When this is on, Backcloth changes the wallpaper as soon as macOS switches between Light and Dark Mode, also when automatic shuffle is off.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
                 Section {
                     Picker("With more than one display", selection: $shuffle.differentOnEachDisplay) {
