@@ -14,6 +14,10 @@ Backcloth runs in the menu bar. When you close its window, it continues to
 change the wallpaper on schedule. To quit, click the power button in the
 menu bar panel, or turn off "Keep running in the menu bar" in Settings.
 
+Press Option-Command-B in any app to open the quick switcher, a strip of
+wallpapers that you choose from with the arrow keys. Settings > Switcher
+sets the shortcut and the wallpapers that the switcher shows.
+
 ## Build
 
 You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).

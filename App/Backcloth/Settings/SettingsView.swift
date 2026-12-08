@@ -1,5 +1,6 @@
 import AppKit
 import Core
+import KeyboardShortcuts
 import ServiceManagement
 import SwiftUI
 
@@ -19,6 +20,7 @@ struct SettingsView: View {
         TabView {
             Tab("General", systemImage: "gearshape") { GeneralSettings() }
             Tab("Shuffle", systemImage: "shuffle") { ShuffleSettings() }
+            Tab("Switcher", systemImage: "rectangle.on.rectangle") { SwitcherSettings() }
             Tab("Library", systemImage: "photo.on.rectangle") { LibrarySettings() }
             Tab("Discover", systemImage: "sparkle.magnifyingglass") { DiscoverSettings() }
         }
@@ -127,6 +129,27 @@ private struct ShuffleSettings: View {
         } else {
             ContentUnavailableView("The Library Cannot Open", systemImage: "exclamationmark.triangle")
         }
+    }
+}
+
+private struct SwitcherSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var switcher = model.switcher
+        Form {
+            Section {
+                KeyboardShortcuts.Recorder("Keyboard shortcut", name: .quickSwitcher)
+                if let store = model.store {
+                    WallpaperSetPicker(title: "Show", selection: $switcher.set, store: store)
+                }
+            } footer: {
+                Text("The shortcut works in every app. It opens a strip of wallpapers: use the arrow keys to choose, type to search, and press Return to set the wallpaper.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

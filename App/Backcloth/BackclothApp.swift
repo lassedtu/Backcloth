@@ -19,6 +19,8 @@ struct BackclothApp: App {
                     .disabled(model.store == nil)
             }
             CommandMenu("Wallpaper") {
+                Button("Quick Switcher") { model.switcher.toggle() }
+                Divider()
                 Button("Next Wallpaper") { model.shuffle?.shuffleNow() }
                     .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                     .disabled(model.shuffle == nil)

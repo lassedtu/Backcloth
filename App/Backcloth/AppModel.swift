@@ -50,6 +50,8 @@ final class AppModel {
     let downloads: DownloadManager?
     /// Automatic and manual shuffle. `nil` if the database did not open.
     let shuffle: ShuffleController?
+    /// The strip of wallpapers that a global keyboard shortcut opens.
+    let switcher = QuickSwitcher()
 
     /// The selected section of the main window. The app opens on the last one.
     var sidebarSelection: SidebarItem? = .library {
@@ -117,6 +119,7 @@ final class AppModel {
             shuffle = nil
         }
         shuffle?.start(model: self)
+        switcher.start(model: self)
         // macOS sets the wallpaper of the active Space only. When the user goes
         // to another Space, give it the wallpaper that Backcloth set.
         spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(

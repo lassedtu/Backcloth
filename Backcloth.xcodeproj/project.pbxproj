@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		01CA1461C3F1711E58990324 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE93E21BE5F4D03EE2BEAA2E /* DownloadManager.swift */; };
 		058466C2830158B98F7FC743 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 664C4FAF694C2913F9AB8634 /* MainView.swift */; };
+		0FA90D572CB00EF96AE51194 /* QuickSwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF3DD2E457D0A8D90511B95 /* QuickSwitcherView.swift */; };
 		1653292D446FDBFB04058AE0 /* GridItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2463A4EEAA6A7AB2E9FE86E0 /* GridItem.swift */; };
 		1CA26B86956B7C2A0B4BF53B /* Scheduling in Frameworks */ = {isa = PBXBuildFile; productRef = 8DCD113C8D4397538CDCDE8D /* Scheduling */; };
 		21BD904D3FAFF6FBC35EA87E /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89364C189DD2BBD609113FA /* LibraryView.swift */; };
@@ -24,6 +25,7 @@
 		6AE8A1B8F4B07BDE33B8314D /* DiscoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B8230A0484F90EDDAC937EF /* DiscoverView.swift */; };
 		6BD6C24FC8AEBA336189C47C /* ThumbnailImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B43A6C511F45EDCCECB54BAE /* ThumbnailImage.swift */; };
 		84CC6021A22DAEA165046C80 /* WallpaperSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC816B4B5E08D689C101DEC5 /* WallpaperSet.swift */; };
+		92968C2594B46FEB0DA1083C /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = DC0A95A53504273816E22BF2 /* KeyboardShortcuts */; };
 		958F207E4800F833AF8CF4E5 /* TileGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD4831CB050AA904319BAFA /* TileGrid.swift */; };
 		A4575069B40AAA5119F7F96E /* ViewerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE2C87231548B8AE6A8C9AD /* ViewerModel.swift */; };
 		ABAD0744856C85803369FC3F /* DiscoverModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6B8723BC37D1E256E5EE7D /* DiscoverModel.swift */; };
@@ -36,6 +38,7 @@
 		E0C6ED9674388CF54CD1D60C /* FullScreenViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBF16D098112A336B52C7B8 /* FullScreenViewer.swift */; };
 		E35D30AFC7050D89476D47D0 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B344E1BF9D67F43B3453C209 /* Core */; };
 		E92776A0688C50C12C9B8F6E /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F15A6DD7B15F87B5F515A3 /* ToastView.swift */; };
+		EDE2F088C24AB1F6AB8AF18C /* QuickSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785B6D42DDA9AF9D208E9697 /* QuickSwitcher.swift */; };
 		FBC7FB81C6F0F0F9B768263C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42FB3716416D267641683F50 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
@@ -53,6 +56,7 @@
 		639C8C6F1F957B0E54493253 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWallpaperInspector.swift; sourceTree = "<group>"; };
+		785B6D42DDA9AF9D208E9697 /* QuickSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSwitcher.swift; sourceTree = "<group>"; };
 		85B121B727C65824CE410554 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		8BE2D2EEDDD6FEBB4D352E07 /* ViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerView.swift; sourceTree = "<group>"; };
 		A1F15A6DD7B15F87B5F515A3 /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
@@ -61,6 +65,7 @@
 		BDA61D32075E7584591D6BDE /* Tile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tile.swift; sourceTree = "<group>"; };
 		BFBF16D098112A336B52C7B8 /* FullScreenViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullScreenViewer.swift; sourceTree = "<group>"; };
 		C4F556B11DF3F8767212EB45 /* ClosureMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosureMenuItem.swift; sourceTree = "<group>"; };
+		CCF3DD2E457D0A8D90511B95 /* QuickSwitcherView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSwitcherView.swift; sourceTree = "<group>"; };
 		D89364C189DD2BBD609113FA /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		DE93E21BE5F4D03EE2BEAA2E /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		E7E8798F5CEB4467B1094196 /* BackclothApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackclothApp.swift; sourceTree = "<group>"; };
@@ -79,6 +84,7 @@
 				BE0FCE9A6AC7EF879FB765EC /* Imaging in Frameworks */,
 				C885DB36AEF185DF50608F09 /* Providers in Frameworks */,
 				1CA26B86956B7C2A0B4BF53B /* Scheduling in Frameworks */,
+				92968C2594B46FEB0DA1083C /* KeyboardShortcuts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -100,6 +106,7 @@
 				AC50A25141FF02223346B4FC /* Library */,
 				2C7FE526ADF8660A565505EF /* Settings */,
 				1932E0842B17B69D48BCB05F /* Shuffle */,
+				A16D7B7B8BD8EA244DC0BF1F /* Switcher */,
 				E189097ED55F6E2DED6B8235 /* Viewer */,
 			);
 			path = Backcloth;
@@ -148,6 +155,15 @@
 				EAD4831CB050AA904319BAFA /* TileGrid.swift */,
 			);
 			path = Grid;
+			sourceTree = "<group>";
+		};
+		A16D7B7B8BD8EA244DC0BF1F /* Switcher */ = {
+			isa = PBXGroup;
+			children = (
+				785B6D42DDA9AF9D208E9697 /* QuickSwitcher.swift */,
+				CCF3DD2E457D0A8D90511B95 /* QuickSwitcherView.swift */,
+			);
+			path = Switcher;
 			sourceTree = "<group>";
 		};
 		AC50A25141FF02223346B4FC /* Library */ = {
@@ -236,6 +252,7 @@
 				D214DD4B2E845AECED1C7FC3 /* Imaging */,
 				18C67B2A020E8C22797C783F /* Providers */,
 				8DCD113C8D4397538CDCDE8D /* Scheduling */,
+				DC0A95A53504273816E22BF2 /* KeyboardShortcuts */,
 			);
 			productName = Backcloth;
 			productReference = 07689DA2BEC4FFBBDAFAEA0E /* Backcloth.app */;
@@ -266,6 +283,7 @@
 			mainGroup = CFE28DC85A4F28780B3E9E6B;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				18D5B43E60F8011B4A174540 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 				67B32737BBC044A23A1FB8B6 /* XCLocalSwiftPackageReference "Packages/BackclothKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -308,6 +326,8 @@
 				21BD904D3FAFF6FBC35EA87E /* LibraryView.swift in Sources */,
 				058466C2830158B98F7FC743 /* MainView.swift in Sources */,
 				D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */,
+				EDE2F088C24AB1F6AB8AF18C /* QuickSwitcher.swift in Sources */,
+				0FA90D572CB00EF96AE51194 /* QuickSwitcherView.swift in Sources */,
 				349F493BDA0AC05E044A7178 /* RemoteWallpaperInspector.swift in Sources */,
 				FBC7FB81C6F0F0F9B768263C /* SettingsView.swift in Sources */,
 				2514DD2F2B57A606B874F357 /* ShuffleController.swift in Sources */,
@@ -524,6 +544,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		18D5B43E60F8011B4A174540 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		18C67B2A020E8C22797C783F /* Providers */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -540,6 +571,11 @@
 		D214DD4B2E845AECED1C7FC3 /* Imaging */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Imaging;
+		};
+		DC0A95A53504273816E22BF2 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18D5B43E60F8011B4A174540 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

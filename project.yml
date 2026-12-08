@@ -13,6 +13,9 @@ settings:
 packages:
   BackclothKit:
     path: Packages/BackclothKit
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: 2.0.0
 targets:
   Backcloth:
     type: application
@@ -28,6 +31,7 @@ targets:
         product: Providers
       - package: BackclothKit
         product: Scheduling
+      - package: KeyboardShortcuts
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lassedtu.Backcloth
