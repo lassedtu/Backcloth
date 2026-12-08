@@ -83,6 +83,8 @@ final class ShuffleController {
         didSet { defaults.set(displaySources.mapValues(\.storageValue), forKey: Key.displaySources) }
     }
     var repeatWindow: RepeatWindow { didSet { defaults.set(repeatWindow.rawValue, forKey: Key.repeatWindow) } }
+    /// If `true`, a favorite has three times the chance of another wallpaper.
+    var prefersFavorites: Bool { didSet { defaults.set(prefersFavorites, forKey: Key.prefersFavorites) } }
     var isPaused: Bool { didSet { defaults.set(isPaused, forKey: Key.isPaused) } }
     /// If `true`, automatic changes wait while the Mac runs on battery or in Low Power Mode.
     var pausesToSavePower: Bool {
@@ -108,6 +110,7 @@ final class ShuffleController {
         static let differentOnEachDisplay = "shuffle.differentOnEachDisplay"
         static let displaySources = "shuffle.displaySources"
         static let repeatWindow = "shuffle.repeatWindow"
+        static let prefersFavorites = "shuffle.prefersFavorites"
         static let isPaused = "shuffle.isPaused"
         static let pausesToSavePower = "shuffle.pausesToSavePower"
         static let lastChange = "shuffle.lastChange"
@@ -151,6 +154,7 @@ final class ShuffleController {
             .compactMapValues(WallpaperSet.init(storageValue:))
         repeatWindow = RepeatWindow(rawValue: integer(Key.repeatWindow, default: RepeatWindow.day.rawValue)) ?? .day
         isPaused = defaults.bool(forKey: Key.isPaused)
+        prefersFavorites = defaults.bool(forKey: Key.prefersFavorites)
         pausesToSavePower = defaults.bool(forKey: Key.pausesToSavePower)
         lastChange = defaults.object(forKey: Key.lastChange) as? Date
     }
@@ -245,7 +249,8 @@ final class ShuffleController {
         displaySources = displaySources.filter { store.contains($0.value) }
 
         var generator = SystemRandomNumberGenerator()
-        let engine = ShuffleEngine(avoidRepeatsFor: TimeInterval(repeatWindow.rawValue))
+        let engine = ShuffleEngine(avoidRepeatsFor: TimeInterval(repeatWindow.rawValue),
+                                   favoriteWeight: prefersFavorites ? 3 : 1)
         let assignments: [(wallpaper: Wallpaper, displayID: String)]
         if differentOnEachDisplay {
             let requests = displayIDs.map { id in

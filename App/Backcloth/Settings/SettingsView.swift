@@ -133,6 +133,8 @@ private struct ShuffleSettings: View {
                     Picker("Avoid repeats", selection: $shuffle.repeatWindow) {
                         ForEach(ShuffleController.RepeatWindow.allCases) { Text($0.title).tag($0) }
                     }
+                    Toggle("Show favorites more often", isOn: $shuffle.prefersFavorites)
+                        .help("A favorite has three times the chance of another wallpaper.")
                     Toggle("Pause on battery power and in Low Power Mode", isOn: $shuffle.pausesToSavePower)
                 }
                 Section {
