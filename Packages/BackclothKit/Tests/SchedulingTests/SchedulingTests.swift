@@ -101,6 +101,68 @@ struct ShuffleEngineTests {
     }
 }
 
+struct PerDisplayPickTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let engine = ShuffleEngine(avoidRepeatsFor: 0)
+
+    @Test func eachDisplayPicksFromItsOwnSource() {
+        let work = (1...3).map { wallpaper($0, now: now) }
+        let night = (10...12).map { wallpaper($0, now: now) }
+        for seed in 0..<30 {
+            var generator = SeededGenerator(state: UInt64(seed))
+            let picks = engine.pick(
+                for: [DisplayRequest(displayID: "A", source: work), DisplayRequest(displayID: "B", source: night)],
+                using: &generator
+            )
+            #expect(picks.map(\.displayID) == ["A", "B"])
+            #expect((1...3).contains(picks[0].wallpaper.id!))
+            #expect((10...12).contains(picks[1].wallpaper.id!))
+        }
+    }
+
+    @Test func aSharedSourceGivesDifferentWallpapers() {
+        let source = (1...3).map { wallpaper($0, now: now) }
+        for seed in 0..<30 {
+            var generator = SeededGenerator(state: UInt64(seed))
+            let picks = engine.pick(
+                for: [DisplayRequest(displayID: "A", source: source), DisplayRequest(displayID: "B", source: source)],
+                current: ["A": 1],
+                using: &generator
+            )
+            #expect(picks.count == 2)
+            #expect(picks[0].wallpaper.id != 1)
+            #expect(picks[0].wallpaper.id != picks[1].wallpaper.id)
+        }
+    }
+
+    @Test func aSmallSourceAllowsADuplicate() {
+        let source = [wallpaper(1, now: now), wallpaper(2, now: now)]
+        var generator = SeededGenerator(state: 5)
+
+        let picks = engine.pick(
+            for: [DisplayRequest(displayID: "A", source: source), DisplayRequest(displayID: "B", source: source)],
+            current: ["A": 1, "B": 1],
+            using: &generator
+        )
+
+        #expect(picks.map(\.wallpaper.id) == [2, 2])
+    }
+
+    @Test func aDisplayWithoutCandidatesKeepsItsWallpaper() {
+        let only = [wallpaper(7, now: now)]
+        let other = (1...2).map { wallpaper($0, now: now) }
+        var generator = SeededGenerator(state: 9)
+
+        let picks = engine.pick(
+            for: [DisplayRequest(displayID: "A", source: only), DisplayRequest(displayID: "B", source: other)],
+            current: ["A": 7],
+            using: &generator
+        )
+
+        #expect(picks.map(\.displayID) == ["B"])
+    }
+}
+
 struct ShuffleScheduleTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 

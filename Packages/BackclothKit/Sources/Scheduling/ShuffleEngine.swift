@@ -61,6 +61,42 @@ public struct ShuffleEngine: Sendable {
         return picks
     }
 
+    /// Picks one wallpaper for each display, each from its own source.
+    ///
+    /// The engine avoids the wallpaper that a display shows now. It gives no two
+    /// displays the same wallpaper, unless a display has no other candidate. A
+    /// display without any candidate gets nothing and keeps its wallpaper.
+    ///
+    /// - Parameters:
+    ///   - requests: The displays, each with the wallpapers to pick from.
+    ///   - unavailable: The IDs of wallpapers that cannot be used, for example missing files.
+    ///   - current: The ID of the wallpaper on each display now, by display UUID.
+    ///   - now: The current time.
+    ///   - generator: The random number generator. Tests give a seeded one.
+    /// - Returns: The new wallpaper of each display that changes, in the order of `requests`.
+    public func pick<G: RandomNumberGenerator>(
+        for requests: [DisplayRequest],
+        unavailable: Set<Int64> = [],
+        current: [String: Int64] = [:],
+        now: Date = .now,
+        using generator: inout G
+    ) -> [(displayID: String, wallpaper: Wallpaper)] {
+        var taken: Set<Int64> = []
+        var result: [(displayID: String, wallpaper: Wallpaper)] = []
+        for request in requests {
+            let onDisplay: Set<Int64> = current[request.displayID].map { [$0] } ?? []
+            let choice = pick(count: 1, from: request.source, unavailable: unavailable.union(taken),
+                              current: onDisplay, now: now, using: &generator).first
+                // All other candidates are on other displays. Allow a duplicate.
+                ?? pick(count: 1, from: request.source, unavailable: unavailable,
+                        current: onDisplay, now: now, using: &generator).first
+            guard let choice, let id = choice.id else { continue }
+            taken.insert(id)
+            result.append((request.displayID, choice))
+        }
+        return result
+    }
+
     /// Picks one wallpaper with the repeat rule. The pool must not be empty.
     private func choose<G: RandomNumberGenerator>(from pool: [Wallpaper], now: Date, using generator: inout G) -> Wallpaper {
         let fresh = pool.filter { wallpaper in
@@ -71,5 +107,19 @@ public struct ShuffleEngine: Sendable {
             return choice
         }
         return pool.min { ($0.lastUsedAt ?? .distantPast) < ($1.lastUsedAt ?? .distantPast) }!
+    }
+}
+
+/// A display and the wallpapers that shuffle can put on it.
+public struct DisplayRequest: Sendable {
+    /// The UUID of the display.
+    public var displayID: String
+    /// The wallpapers to pick from.
+    public var source: [Wallpaper]
+
+    /// Makes a request.
+    public init(displayID: String, source: [Wallpaper]) {
+        self.displayID = displayID
+        self.source = source
     }
 }
