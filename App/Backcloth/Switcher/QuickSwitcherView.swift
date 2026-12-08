@@ -29,19 +29,16 @@ final class SwitcherState {
     private(set) var selectedID: Int64?
     /// Receives the set each time the user changes it.
     @ObservationIgnored var onSourceChange: ((WallpaperSet) -> Void)?
-    @ObservationIgnored private let startID: Int64?
 
     /// Makes a state.
     ///
     /// - Parameters:
     ///   - sources: The sets that Up and Down go through. Must not be empty.
     ///   - sourceIndex: The set to show first.
-    ///   - startID: The wallpaper to select first, usually the one on the desktop now.
-    init(sources: [SwitcherSource], sourceIndex: Int, startID: Int64?) {
+    init(sources: [SwitcherSource], sourceIndex: Int) {
         self.sources = sources
         self.sourceIndex = min(max(sourceIndex, 0), sources.count - 1)
-        self.startID = startID
-        selectStart()
+        selectFirst()
     }
 
     var source: SwitcherSource { sources[sourceIndex] }
@@ -76,7 +73,7 @@ final class SwitcherState {
     private func change(to index: Int) {
         withAnimation(Self.switchAnimation) {
             sourceIndex = index
-            selectStart()
+            selectFirst()
         }
         onSourceChange?(source.set)
     }
@@ -84,9 +81,9 @@ final class SwitcherState {
     /// The animation of a change of set.
     static let switchAnimation = Animation.spring(duration: 0.32, bounce: 0.12)
 
-    /// Selects the wallpaper on the desktop if the set has it. Else selects the first one.
-    private func selectStart() {
-        selectedID = filtered.first { $0.id == startID }?.id ?? filtered.first?.id
+    /// Selects the first wallpaper, so each set starts at the same place.
+    private func selectFirst() {
+        selectedID = filtered.first?.id
     }
 
     /// Keeps the selection if it still matches. Else selects the first match.

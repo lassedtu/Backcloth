@@ -65,8 +65,7 @@ final class QuickSwitcher {
 
         let state = SwitcherState(
             sources: sources,
-            sourceIndex: sets.firstIndex(of: set) ?? 0,
-            startID: store.currentIDs(on: model.targetDisplayIDs).first
+            sourceIndex: sets.firstIndex(of: set) ?? 0
         )
         // The switcher opens with the set that the user saw last.
         state.onSourceChange = { [weak self] set in self?.set = set }
