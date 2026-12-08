@@ -82,20 +82,33 @@ final class ShuffleController {
         }
     }
 
-    var source: Source { didSet { save() } }
+    var source: Source { didSet { defaults.set(source.storageValue, forKey: Key.source) } }
     var interval: Interval {
         didSet {
-            if interval != .off, lastChange == nil { lastChange = .now }
-            save()
+            // The first automatic change comes one full interval after shuffle turns on.
+            if oldValue == .off, interval != .off { lastChange = .now }
+            defaults.set(interval.rawValue, forKey: Key.interval)
         }
     }
     /// If `true`, each display gets its own wallpaper.
-    var differentOnEachDisplay: Bool { didSet { save() } }
-    var repeatWindow: RepeatWindow { didSet { save() } }
-    var isPaused: Bool { didSet { save() } }
+    var differentOnEachDisplay: Bool { didSet { defaults.set(differentOnEachDisplay, forKey: Key.differentOnEachDisplay) } }
+    var repeatWindow: RepeatWindow { didSet { defaults.set(repeatWindow.rawValue, forKey: Key.repeatWindow) } }
+    var isPaused: Bool { didSet { defaults.set(isPaused, forKey: Key.isPaused) } }
 
     /// The time of the last change, manual or automatic.
-    private(set) var lastChange: Date? { didSet { save() } }
+    private(set) var lastChange: Date? { didSet { defaults.set(lastChange, forKey: Key.lastChange) } }
+
+    /// The `UserDefaults` keys. Each setting is saved only when it changes,
+    /// so a value that is not saved always means the default.
+    private enum Key {
+        static let source = "shuffle.source"
+        static let interval = "shuffle.interval"
+        static let differentOnEachDisplay = "shuffle.differentOnEachDisplay"
+        static let repeatWindow = "shuffle.repeatWindow"
+        static let isPaused = "shuffle.isPaused"
+        static let lastChange = "shuffle.lastChange"
+        static let didResetInterval = "shuffle.didResetInterval"
+    }
     /// A message that explains why the last shuffle did nothing, or `nil`.
     private(set) var problem: String?
 
@@ -114,12 +127,18 @@ final class ShuffleController {
         func integer(_ key: String, default value: Int) -> Int {
             defaults.object(forKey: key) == nil ? value : defaults.integer(forKey: key)
         }
-        source = defaults.string(forKey: "shuffle.source").flatMap(Source.init(storageValue:)) ?? .library
-        interval = Interval(rawValue: integer("shuffle.interval", default: Interval.hour1.rawValue)) ?? .hour1
-        differentOnEachDisplay = defaults.bool(forKey: "shuffle.differentOnEachDisplay")
-        repeatWindow = RepeatWindow(rawValue: integer("shuffle.repeatWindow", default: RepeatWindow.day.rawValue)) ?? .day
-        isPaused = defaults.bool(forKey: "shuffle.isPaused")
-        lastChange = defaults.object(forKey: "shuffle.lastChange") as? Date
+        // Version 0.1.0 saved all shuffle settings when one changed, so a saved
+        // interval does not show that the user turned shuffle on. Remove it once.
+        if !defaults.bool(forKey: Key.didResetInterval) {
+            defaults.removeObject(forKey: Key.interval)
+            defaults.set(true, forKey: Key.didResetInterval)
+        }
+        source = defaults.string(forKey: Key.source).flatMap(Source.init(storageValue:)) ?? .library
+        interval = Interval(rawValue: integer(Key.interval, default: Interval.off.rawValue)) ?? .off
+        differentOnEachDisplay = defaults.bool(forKey: Key.differentOnEachDisplay)
+        repeatWindow = RepeatWindow(rawValue: integer(Key.repeatWindow, default: RepeatWindow.day.rawValue)) ?? .day
+        isPaused = defaults.bool(forKey: Key.isPaused)
+        lastChange = defaults.object(forKey: Key.lastChange) as? Date
     }
 
     /// The time of the next automatic change, or `nil` if shuffle is off or paused.
@@ -222,14 +241,5 @@ final class ShuffleController {
             : displayIDs.map { (wallpaper: picks[0], displayID: $0) }
         model.apply(assignments, reason: reason, announce: announce)
         lastChange = .now
-    }
-
-    private func save() {
-        defaults.set(source.storageValue, forKey: "shuffle.source")
-        defaults.set(interval.rawValue, forKey: "shuffle.interval")
-        defaults.set(differentOnEachDisplay, forKey: "shuffle.differentOnEachDisplay")
-        defaults.set(repeatWindow.rawValue, forKey: "shuffle.repeatWindow")
-        defaults.set(isPaused, forKey: "shuffle.isPaused")
-        defaults.set(lastChange, forKey: "shuffle.lastChange")
     }
 }
