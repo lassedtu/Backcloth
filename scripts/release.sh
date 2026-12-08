@@ -1,12 +1,27 @@
 #!/bin/zsh
 # Builds a Release archive of Backcloth, signs it ad hoc and writes a disk image to build/.
 # The disk image opens a window where the user drags the app to Applications.
+# Then signs the disk image for Sparkle and writes the update feed, build/appcast.xml.
 # Run from the repository root: scripts/release.sh
+#
+# Needs release-notes/<version>.md, and the Sparkle private key in the login
+# keychain (see the README).
 set -euo pipefail
 
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
 version=$(grep MARKETING_VERSION project.yml | head -1 | sed -E 's/.*"(.*)".*/\1/')
+notes="release-notes/$version.md"
+if [[ ! -f "$notes" ]]; then
+    echo "error: write the release notes in $notes first." >&2
+    exit 1
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "error: commit or stash your changes first, so the build matches a commit." >&2
+    exit 1
+fi
+# Sparkle compares build numbers. The number of commits only goes up.
+build_number=$(git rev-list --count HEAD)
 build=build
 archive="$build/Backcloth.xcarchive"
 dmg="$build/Backcloth-$version.dmg"
@@ -18,7 +33,8 @@ mkdir -p "$stage/.background"
 
 xcodegen generate -q
 xcodebuild -project Backcloth.xcodeproj -scheme Backcloth -configuration Release \
-    -destination 'generic/platform=macOS' -archivePath "$archive" archive -quiet
+    -destination 'generic/platform=macOS' -archivePath "$archive" \
+    -derivedDataPath "$build/DerivedData" CURRENT_PROJECT_VERSION="$build_number" archive -quiet
 
 app="$archive/Products/Applications/Backcloth.app"
 codesign --verify --deep --strict "$app"
@@ -68,5 +84,21 @@ hdiutil detach "$device" -quiet
 hdiutil convert -quiet "$build/rw.dmg" -format ULFO -o "$dmg"
 rm -rf "$build/rw.dmg" "$stage"
 
-echo "Wrote $dmg"
+# Sign the disk image and write the update feed. generate_appcast reads the
+# release notes from a Markdown file with the same name as the disk image.
+sparkle="$build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"
+updates="$build/updates"
+rm -rf "$updates" "$build/appcast.xml"
+mkdir -p "$updates"
+cp "$dmg" "$updates/"
+cp "$notes" "$updates/Backcloth-$version.md"
+"$sparkle/generate_appcast" "$updates" -o "$build/appcast.xml" --embed-release-notes \
+    --download-url-prefix "https://github.com/lassedtu/Backcloth/releases/download/v$version/" \
+    --link "https://github.com/lassedtu/Backcloth"
+rm -rf "$updates"
+
+echo "Wrote $dmg (build $build_number) and $build/appcast.xml"
 shasum -a 256 "$dmg"
+echo
+echo "To publish:"
+echo "  gh release create v$version $dmg $build/appcast.xml --title \"Backcloth $version\" --notes-file $notes"

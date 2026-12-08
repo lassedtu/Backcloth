@@ -66,25 +66,49 @@ Icon Composer adds the rounded shape, the shadows and the glass.
 
 ## Release
 
+1. Set `MARKETING_VERSION` in `project.yml` and write the release notes in
+   `release-notes/<version>.md`. Commit both.
+2. Run the release script:
+
+   ```sh
+   scripts/release.sh
+   ```
+
+   The script archives a universal Release build, signs it ad hoc and writes
+   `build/Backcloth-<version>.dmg`. The build number is the number of
+   commits, so it goes up with each release. The disk image opens a window
+   with the app, a link to Applications and an arrow between them.
+   `scripts/make-dmg-background.swift` draws the arrow.
+
+   Then the script signs the disk image with the Sparkle key and writes the
+   update feed, `build/appcast.xml`, with the release notes in it.
+3. Publish both files. The script prints the command:
+
+   ```sh
+   gh release create v0.2.0 build/Backcloth-0.2.0.dmg build/appcast.xml --title "Backcloth 0.2.0" --notes-file release-notes/0.2.0.md
+   ```
+
+   The app reads the feed from
+   `https://github.com/lassedtu/Backcloth/releases/latest/download/appcast.xml`,
+   which is always the feed of the newest release.
+
+The script uses Finder to set the window layout of the disk image. The first
+time, macOS asks for permission to let your terminal control Finder. If you
+deny it, the script prints a warning and the disk image opens without the
+layout.
+
+### The update signing key
+
+Sparkle accepts an update only if it is signed with the private key that
+matches `SUPublicEDKey` in `App/Backcloth/Info.plist`. The key is in the login
+keychain of the Mac that made it. Keep a backup outside the repository:
+
 ```sh
-scripts/release.sh
+build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle-private-key
 ```
 
-The script archives a universal Release build, signs it ad hoc and writes
-`build/Backcloth-<version>.dmg` and its SHA-256 checksum. The version comes
-from `MARKETING_VERSION` in `project.yml`. The disk image opens a window
-with the app, a link to Applications and an arrow between them.
-`scripts/make-dmg-background.swift` draws the arrow.
-
-The script uses Finder to set the window layout. The first time, macOS asks
-for permission to let your terminal control Finder. If you deny it, the
-script prints a warning and the disk image opens without the layout.
-
-Upload the disk image to a new GitHub release:
-
-```sh
-gh release create v0.1.0 build/Backcloth-0.1.0.dmg --title "Backcloth 0.1.0"
-```
+Without the key, installed copies cannot update. A new key needs a new
+public key in `Info.plist`, and every user must install that version by hand.
 
 ## Signing
 
