@@ -191,6 +191,7 @@ private struct ShortcutSettings: View {
                     .foregroundStyle(.secondary)
             }
             Section {
+                KeyboardShortcuts.Recorder("Open Backcloth", name: .openBackcloth)
                 KeyboardShortcuts.Recorder("Next wallpaper", name: .nextWallpaper)
                 KeyboardShortcuts.Recorder("Add to or remove from Favorites", name: .toggleFavorite)
             } footer: {

@@ -41,6 +41,7 @@
 		C885DB36AEF185DF50608F09 /* Providers in Frameworks */ = {isa = PBXBuildFile; productRef = 18C67B2A020E8C22797C783F /* Providers */; };
 		D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */; };
 		DE077C0D67C8057FC7476CBB /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D27F55D004EA8250268627D0 /* Sparkle */; };
+		DE44F9872BE8E11866FCB971 /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68368064F6EEDA5D64FE7A90 /* MainWindow.swift */; };
 		E0C6ED9674388CF54CD1D60C /* FullScreenViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBF16D098112A336B52C7B8 /* FullScreenViewer.swift */; };
 		E35D30AFC7050D89476D47D0 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B344E1BF9D67F43B3453C209 /* Core */; };
 		E92776A0688C50C12C9B8F6E /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F15A6DD7B15F87B5F515A3 /* ToastView.swift */; };
@@ -64,6 +65,7 @@
 		4EFE0DDFF93722A8BD55F9A4 /* ChangeNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeNotifier.swift; sourceTree = "<group>"; };
 		639C8C6F1F957B0E54493253 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		664C4FAF694C2913F9AB8634 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		68368064F6EEDA5D64FE7A90 /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
 		6DBFB56BFF9B2FF756BBD088 /* RemoteWallpaperInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWallpaperInspector.swift; sourceTree = "<group>"; };
 		785B6D42DDA9AF9D208E9697 /* QuickSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSwitcher.swift; sourceTree = "<group>"; };
 		7F7CEFB485540323354AE0FA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -114,6 +116,7 @@
 				E7E8798F5CEB4467B1094196 /* BackclothApp.swift */,
 				7F7CEFB485540323354AE0FA /* Info.plist */,
 				664C4FAF694C2913F9AB8634 /* MainView.swift */,
+				68368064F6EEDA5D64FE7A90 /* MainWindow.swift */,
 				F35DB9CACA873CCE39A13E00 /* MenuBarContent.swift */,
 				FAEC4F1C56CC84926633A384 /* Components */,
 				30EADAA3485978C073635427 /* Discover */,
@@ -375,6 +378,7 @@
 				48E3BABD6BC7EEEBAEFCF0AF /* LibraryStore.swift in Sources */,
 				21BD904D3FAFF6FBC35EA87E /* LibraryView.swift in Sources */,
 				058466C2830158B98F7FC743 /* MainView.swift in Sources */,
+				DE44F9872BE8E11866FCB971 /* MainWindow.swift in Sources */,
 				D9421621B9F4804890739304 /* MenuBarContent.swift in Sources */,
 				254F32CE01AFBE892DEEEFD7 /* PowerState.swift in Sources */,
 				EDE2F088C24AB1F6AB8AF18C /* QuickSwitcher.swift in Sources */,

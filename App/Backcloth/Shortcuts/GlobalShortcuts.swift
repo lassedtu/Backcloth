@@ -3,6 +3,8 @@ import KeyboardShortcuts
 extension KeyboardShortcuts.Name {
     /// Opens and closes the quick switcher from any app.
     static let quickSwitcher = Self("quickSwitcher", default: .init(.b, modifiers: [.command, .option]))
+    /// Brings the main window of Backcloth to the front.
+    static let openBackcloth = Self("openBackcloth")
     /// Shuffles to the next wallpaper. Has no default, because a global shortcut
     /// takes the key combination from all other apps.
     static let nextWallpaper = Self("nextWallpaper")
@@ -17,6 +19,9 @@ enum GlobalShortcuts {
     static func register(model: AppModel) {
         KeyboardShortcuts.onKeyUp(for: .quickSwitcher) { [weak model] in
             model?.switcher.toggle()
+        }
+        KeyboardShortcuts.onKeyUp(for: .openBackcloth) {
+            MainWindow.open()
         }
         KeyboardShortcuts.onKeyUp(for: .nextWallpaper) { [weak model] in
             model?.shuffle?.shuffleNow()
