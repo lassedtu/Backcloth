@@ -20,7 +20,7 @@ struct SettingsView: View {
         TabView {
             Tab("General", systemImage: "gearshape") { GeneralSettings() }
             Tab("Shuffle", systemImage: "shuffle") { ShuffleSettings() }
-            Tab("Switcher", systemImage: "rectangle.on.rectangle") { SwitcherSettings() }
+            Tab("Shortcuts", systemImage: "command") { ShortcutSettings() }
             Tab("Library", systemImage: "photo.on.rectangle") { LibrarySettings() }
             Tab("Discover", systemImage: "sparkle.magnifyingglass") { DiscoverSettings() }
             Tab("Updates", systemImage: "arrow.triangle.2.circlepath") { UpdateSettings() }
@@ -133,19 +133,27 @@ private struct ShuffleSettings: View {
     }
 }
 
-private struct SwitcherSettings: View {
+private struct ShortcutSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var switcher = model.switcher
         Form {
             Section {
-                KeyboardShortcuts.Recorder("Keyboard shortcut", name: .quickSwitcher)
+                KeyboardShortcuts.Recorder("Open the quick switcher", name: .quickSwitcher)
                 if let store = model.store {
-                    WallpaperSetPicker(title: "Show", selection: $switcher.set, store: store)
+                    WallpaperSetPicker(title: "Quick switcher shows", selection: $switcher.set, store: store)
                 }
             } footer: {
-                Text("The shortcut works in every app. It opens a strip of wallpapers: use the arrow keys to choose, type to search, and press Return to set the wallpaper.")
+                Text("The quick switcher is a strip of wallpapers. Use the arrow keys to choose, type to search, and press Return to set the wallpaper.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                KeyboardShortcuts.Recorder("Next wallpaper", name: .nextWallpaper)
+                KeyboardShortcuts.Recorder("Add to or remove from Favorites", name: .toggleFavorite)
+            } footer: {
+                Text("These shortcuts work in every app, so choose keys that other apps do not use. Favorites uses the wallpaper on the main display.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

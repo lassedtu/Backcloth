@@ -1,15 +1,9 @@
 import AppKit
 import Core
-import KeyboardShortcuts
 import Observation
 import SwiftUI
 
-extension KeyboardShortcuts.Name {
-    /// Opens and closes the quick switcher from any app.
-    static let quickSwitcher = Self("quickSwitcher", default: .init(.b, modifiers: [.command, .option]))
-}
-
-/// Opens a strip of wallpapers above all apps, from a global keyboard shortcut.
+/// Opens a strip of wallpapers above all apps. `GlobalShortcuts` connects its shortcut.
 @MainActor
 @Observable
 final class QuickSwitcher {
@@ -25,12 +19,9 @@ final class QuickSwitcher {
         set = UserDefaults.standard.string(forKey: "switcher.set").flatMap(WallpaperSet.init(storageValue:)) ?? .favorites
     }
 
-    /// Registers the keyboard shortcut.
+    /// Connects the switcher to the app model.
     func start(model: AppModel) {
         self.model = model
-        KeyboardShortcuts.onKeyUp(for: .quickSwitcher) { [weak self] in
-            self?.toggle()
-        }
     }
 
     /// Opens the switcher, or closes it if it is open.

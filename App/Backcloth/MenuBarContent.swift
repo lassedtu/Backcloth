@@ -64,14 +64,9 @@ private struct CurrentWallpaperCard: View {
     let store: LibraryStore
     @Environment(AppModel.self) private var model
 
-    private var current: Wallpaper? {
-        let main = model.displays.displays.first(where: \.isMain) ?? model.displays.displays.first
-        guard let main else { return nil }
-        return store.assignments.first { $0.displayID == main.id }?.wallpaperID.flatMap { store.wallpapersByID[$0] }
-    }
 
     var body: some View {
-        if let wallpaper = current {
+        if let wallpaper = model.mainDisplayWallpaper {
             VStack(alignment: .leading, spacing: 8) {
                 ThumbnailImage(wallpaper: wallpaper, maxPixelSize: TileImageLoader.gridPixelSize, contentMode: .fill)
                     .frame(maxWidth: .infinity)

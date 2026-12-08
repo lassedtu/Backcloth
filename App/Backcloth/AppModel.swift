@@ -122,6 +122,7 @@ final class AppModel {
         }
         shuffle?.start(model: self)
         switcher.start(model: self)
+        GlobalShortcuts.register(model: self)
         announceUpdateIfNeeded()
         // macOS sets the wallpaper of the active Space only. When the user goes
         // to another Space, give it the wallpaper that Backcloth set.
@@ -318,6 +319,15 @@ final class AppModel {
 
     /// The wallpaper whose name field the detail panel focuses, or `nil`.
     var renameRequest: Int64?
+
+    /// The library wallpaper on the main display, or `nil` if Backcloth did not set it.
+    var mainDisplayWallpaper: Wallpaper? {
+        guard let store,
+              let main = displays.displays.first(where: \.isMain) ?? displays.displays.first,
+              let id = store.assignments.first(where: { $0.displayID == main.id })?.wallpaperID
+        else { return nil }
+        return store.wallpapersByID[id]
+    }
 
     /// Shows a toast after the first launch of a new version, with a link to its release notes.
     private func announceUpdateIfNeeded() {
