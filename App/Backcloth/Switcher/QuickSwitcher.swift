@@ -65,24 +65,37 @@ final class QuickSwitcher {
             height: size.height
         )
 
-        let panel = SwitcherPanel(contentRect: frame)
-        panel.onResignKey = { [weak self] in self?.close() }
-        let view = QuickSwitcherView(
+        let state = SwitcherState(
             title: store.title(of: set),
             wallpapers: wallpapers,
-            startID: store.currentIDs(on: model.targetDisplayIDs).first,
-            onChoose: { [weak self, weak model] wallpaper in
-                model?.setWallpaper(wallpaper)
-                self?.close()
-            },
-            onClose: { [weak self] in self?.close() }
+            startID: store.currentIDs(on: model.targetDisplayIDs).first
         )
-        .environment(model)
+        let choose: (Wallpaper) -> Void = { [weak self, weak model] wallpaper in
+            model?.setWallpaper(wallpaper)
+            self?.close()
+        }
+
+        let panel = SwitcherPanel(contentRect: frame)
+        panel.onResignKey = { [weak self] in self?.close() }
+        panel.onKeyDown = { [weak self] event in
+            switch event.keyCode {
+            case 123, 126: state.move(by: -1)
+            case 124, 125: state.move(by: 1)
+            case 36, 76: if let selected = state.selected { choose(selected) }
+            case 53: self?.close()
+            default: return false
+            }
+            return true
+        }
+        let view = QuickSwitcherView(state: state, onChoose: choose)
+            .environment(model)
         let hostingView = NSHostingView(rootView: view)
         hostingView.sizingOptions = []
         panel.contentView = hostingView
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        // Send key events to the SwiftUI content, so the search field can take focus.
+        panel.makeFirstResponder(hostingView)
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
         self.panel = panel
     }
@@ -92,6 +105,8 @@ final class QuickSwitcher {
 /// the main window does not come to the front.
 private final class SwitcherPanel: NSPanel {
     var onResignKey: (() -> Void)?
+    /// Handles a key before the focused view gets it. Returns `true` if it used the key.
+    var onKeyDown: ((NSEvent) -> Bool)?
 
     init(contentRect: CGRect) {
         super.init(
@@ -115,6 +130,13 @@ private final class SwitcherPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
+
+    /// Takes the arrow keys, Return and Escape before the search field, so
+    /// they control the strip and do not move the text cursor.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, onKeyDown?(event) == true { return }
+        super.sendEvent(event)
+    }
 
     override func resignKey() {
         super.resignKey()

@@ -1,20 +1,38 @@
 import Core
+import Observation
 import SwiftUI
 
-/// A strip of wallpapers that the keyboard controls: arrows move, typing filters, Return sets.
-struct QuickSwitcherView: View {
+/// The search text and the selection of the quick switcher.
+///
+/// The panel changes the selection from its key events, and the view shows it.
+/// So the arrow keys work also when the search field has the focus.
+@MainActor
+@Observable
+final class SwitcherState {
     let title: String
     let wallpapers: [Wallpaper]
-    /// The wallpaper to select first, usually the one on the desktop now.
-    let startID: Int64?
-    let onChoose: (Wallpaper) -> Void
-    let onClose: () -> Void
+    var query = "" {
+        didSet {
+            // Keep the selection if it still matches. Else select the first match.
+            if !filtered.contains(where: { $0.id == selectedID }) { selectedID = filtered.first?.id }
+        }
+    }
+    private(set) var selectedID: Int64?
 
-    @State private var query = ""
-    @State private var selectedID: Int64?
-    @FocusState private var isSearchFocused: Bool
+    /// Makes a state.
+    ///
+    /// - Parameters:
+    ///   - title: The name of the set of wallpapers.
+    ///   - wallpapers: The wallpapers, in library order.
+    ///   - startID: The wallpaper to select first, usually the one on the desktop now.
+    init(title: String, wallpapers: [Wallpaper], startID: Int64?) {
+        self.title = title
+        self.wallpapers = wallpapers
+        selectedID = wallpapers.first { $0.id == startID }?.id ?? wallpapers.first?.id
+    }
 
-    private var filtered: [Wallpaper] {
+    /// The wallpapers whose name contains all words of the search text.
+    var filtered: [Wallpaper] {
         let words = query.split(separator: " ")
         guard !words.isEmpty else { return wallpapers }
         return wallpapers.filter { wallpaper in
@@ -22,18 +40,33 @@ struct QuickSwitcherView: View {
         }
     }
 
+    var selected: Wallpaper? { filtered.first { $0.id == selectedID } }
+
+    /// Moves the selection by a number of wallpapers. Stops at the first and the last.
+    func move(by step: Int) {
+        let items = filtered
+        guard !items.isEmpty else { return }
+        let index = items.firstIndex { $0.id == selectedID } ?? 0
+        selectedID = items[min(max(index + step, 0), items.count - 1)].id
+    }
+}
+
+/// A strip of wallpapers with a search field. `SwitcherState` holds what it shows.
+struct QuickSwitcherView: View {
+    @Bindable var state: SwitcherState
+    let onChoose: (Wallpaper) -> Void
+    @FocusState private var isSearchFocused: Bool
+
     var body: some View {
-        let filtered = filtered
-        let selected = filtered.first { $0.id == selectedID }
+        let filtered = state.filtered
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Search \(title)", text: $query)
+                TextField("Search \(state.title)", text: $state.query)
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($isSearchFocused)
-                    .onSubmit { if let selected { onChoose(selected) } }
                 Text(filtered.count == 1 ? "1 wallpaper" : "\(filtered.count) wallpapers")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -42,7 +75,9 @@ struct QuickSwitcherView: View {
             .padding(.horizontal, 6)
 
             if filtered.isEmpty {
-                Text(wallpapers.isEmpty ? "\(title) has no wallpapers." : "No wallpapers match \u{201C}\(query)\u{201D}.")
+                Text(state.wallpapers.isEmpty
+                    ? "\(state.title) has no wallpapers."
+                    : "No wallpapers match \u{201C}\(state.query)\u{201D}.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -50,7 +85,7 @@ struct QuickSwitcherView: View {
             }
 
             HStack {
-                Text(selected?.displayName ?? " ")
+                Text(state.selected?.displayName ?? " ")
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
@@ -65,19 +100,11 @@ struct QuickSwitcherView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
         // The panel has a hidden title bar. Draw under it, so no empty strip shows at the top.
         .ignoresSafeArea()
-        .onAppear {
+        .task {
+            // The panel becomes the key window after the view appears. A focus
+            // request before that has no effect, so wait one run loop turn.
+            await Task.yield()
             isSearchFocused = true
-            selectedID = wallpapers.first { $0.id == startID }?.id ?? wallpapers.first?.id
-        }
-        .onChange(of: query) {
-            // Keep the selection if it still matches. Else select the first match.
-            if !filtered.contains(where: { $0.id == selectedID }) { selectedID = filtered.first?.id }
-        }
-        .onKeyPress(.leftArrow) { move(-1, in: filtered) }
-        .onKeyPress(.rightArrow) { move(1, in: filtered) }
-        .onKeyPress(.escape) {
-            onClose()
-            return .handled
         }
     }
 
@@ -86,7 +113,7 @@ struct QuickSwitcherView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
                     ForEach(items) { wallpaper in
-                        SwitcherTile(wallpaper: wallpaper, isSelected: wallpaper.id == selectedID)
+                        SwitcherTile(wallpaper: wallpaper, isSelected: wallpaper.id == state.selected?.id)
                             .id(wallpaper.id)
                             .onTapGesture { onChoose(wallpaper) }
                     }
@@ -95,17 +122,10 @@ struct QuickSwitcherView: View {
                 .padding(.vertical, 6)
             }
             .scrollIndicators(.never)
-            .onChange(of: selectedID, initial: true) { _, id in
+            .onChange(of: state.selected?.id, initial: true) { _, id in
                 withAnimation(.snappy(duration: 0.2)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
-    }
-
-    private func move(_ step: Int, in items: [Wallpaper]) -> KeyPress.Result {
-        guard !items.isEmpty else { return .handled }
-        let index = items.firstIndex { $0.id == selectedID } ?? 0
-        selectedID = items[min(max(index + step, 0), items.count - 1)].id
-        return .handled
     }
 }
 
