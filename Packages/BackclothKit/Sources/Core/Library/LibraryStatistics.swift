@@ -52,11 +52,11 @@ public struct LibraryStatistics: Equatable, Sendable {
         /// Find a picture on a website, download it, and move it into a folder.
         public static let perDownload: TimeInterval = 60
         /// Open System Settings, find a picture, and set it.
-        public static let perAutomaticChange: TimeInterval = 25
+        public static let perAutomaticChange: TimeInterval = 27
         /// A change in Backcloth takes a few seconds less than in System Settings.
         public static let perManualChange: TimeInterval = 15
         /// System Settings needs one more selection for each display.
-        public static let perExtraDisplay: TimeInterval = 10
+        public static let perExtraDisplay: TimeInterval = 11
     }
 
     /// Calculates the numbers.

@@ -58,7 +58,7 @@ struct LibraryStatisticsTests {
         )
         #expect(stats.downloadedCount == 1)
         #expect(stats.extraDisplayCount == 1)
-        // 60 for the download, 25 for the shuffle, 15 for the manual change, 10 for display B.
-        #expect(stats.timeSaved == 110)
+        // 60 for the download, 27 for the shuffle, 15 for the manual change, 11 for display B.
+        #expect(stats.timeSaved == 113)
     }
 }
