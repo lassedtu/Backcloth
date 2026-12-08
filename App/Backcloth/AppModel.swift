@@ -194,10 +194,55 @@ final class AppModel {
         }
     }
 
-    /// Toggles the favorite mark of a viewer item. Online items have no favorite mark.
+    /// Returns the library wallpaper of a viewer item, with its current state,
+    /// or `nil` for an online item that is not in the library.
+    func libraryWallpaper(for item: ViewerItem) -> Wallpaper? {
+        switch item.content {
+        case .library(let wallpaper): wallpaper.id.flatMap { store?.wallpapersByID[$0] } ?? wallpaper
+        case .online(let remote): libraryWallpaper(for: remote)
+        }
+    }
+
+    /// Toggles the favorite mark of a viewer item.
+    ///
+    /// An online item that is not in the library downloads first and then
+    /// becomes a favorite. A HUD confirms the change, because the viewer
+    /// covers the toasts of the main window.
     func toggleFavorite(_ item: ViewerItem) {
-        if case .library(let wallpaper) = item.content, let id = wallpaper.id {
+        if let wallpaper = libraryWallpaper(for: item), let id = wallpaper.id {
             toggleFavorite([id])
+            HUD.show(wallpaper.isFavorite ? "Removed from Favorites" : "Added to Favorites",
+                     systemImage: wallpaper.isFavorite ? "heart.slash" : "heart.fill")
+        } else if case .online(let remote) = item.content {
+            downloads?.download([remote]) { [weak self] wallpaper in
+                guard let id = wallpaper.id else { return }
+                self?.setFavorite([id], to: true)
+                HUD.show("Saved to Favorites", systemImage: "heart.fill")
+            }
+        }
+    }
+
+    /// Downloads an online viewer item into the library. Does nothing for a library item.
+    func save(_ item: ViewerItem) {
+        guard case .online(let remote) = item.content, libraryWallpaper(for: remote) == nil else { return }
+        downloads?.download([remote]) { _ in
+            HUD.show("Saved to Library", systemImage: "checkmark.circle.fill")
+        }
+    }
+
+    /// Adds a viewer item to a collection. Downloads an online item first.
+    func add(_ item: ViewerItem, toCollection id: Int64) {
+        let name = store?.collections.first { $0.id == id }?.name ?? "the collection"
+        let addWallpaper = { [weak self] (wallpaper: Wallpaper) in
+            guard let self, let wallpaperID = wallpaper.id,
+                  let added = self.add([wallpaperID], toCollection: id, announce: false)
+            else { return }
+            HUD.show(added > 0 ? "Added to \(name)" : "Already in \(name)", systemImage: "rectangle.stack.badge.plus")
+        }
+        if let wallpaper = libraryWallpaper(for: item) {
+            addWallpaper(wallpaper)
+        } else if case .online(let remote) = item.content {
+            downloads?.download([remote], completion: addWallpaper)
         }
     }
 
@@ -429,14 +474,23 @@ final class AppModel {
         perform("Cannot Delete the Collection") { try database?.deleteCollection(id) }
     }
 
-    func add(_ wallpaperIDs: [Int64], toCollection id: Int64) {
+    /// Adds wallpapers to a collection.
+    ///
+    /// - Parameter announce: If `true`, a toast reports the result.
+    /// - Returns: The number of wallpapers that were not in the collection, or `nil` if an error occurred.
+    @discardableResult
+    func add(_ wallpaperIDs: [Int64], toCollection id: Int64, announce: Bool = true) -> Int? {
+        var result: Int?
         perform("Cannot Add to the Collection") {
             guard let added = try database?.add(wallpaperIDs, toCollection: id) else { return }
+            result = added
+            guard announce else { return }
             let name = store?.collections.first { $0.id == id }?.name ?? "the collection"
             toast = added > 0
                 ? Toast(message: "Added \(Self.count(added, "wallpaper")) to \(name).", systemImage: "rectangle.stack.badge.plus")
                 : Toast(message: "Already in \(name).", systemImage: "checkmark")
         }
+        return result
     }
 
     func remove(_ wallpaperIDs: Set<Int64>, fromCollection id: Int64) {

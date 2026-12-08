@@ -101,6 +101,8 @@ private final class ViewerWindow: NSWindow {
             model?.setWallpaper(viewer.current)
         case (_, "."?) where flags.isEmpty:
             model?.toggleFavorite(viewer.current)
+        case (_, "s"?) where flags.isEmpty:
+            model?.save(viewer.current)
         case (_, "f"?) where flags.isEmpty:
             viewer.fillsScreen.toggle()
         default:

@@ -1,4 +1,5 @@
 import Core
+import Providers
 import SwiftUI
 
 /// The content of the full-screen viewer: the picture and the controls on top of it.
@@ -67,10 +68,7 @@ struct ViewerView: View {
                 }
                 .frame(minWidth: 160, alignment: .leading)
 
-                if case .library(let wallpaper) = item.content {
-                    let isFavorite = model.store?.wallpapersByID[wallpaper.id ?? -1]?.isFavorite ?? wallpaper.isFavorite
-                    FavoriteButton(isFavorite: isFavorite) { model.toggleFavorite(item) }
-                }
+                ViewerLibraryActions(item: item)
 
                 Picker("Preview", selection: Bindable(viewer).fillsScreen) {
                     Text("Fill").tag(true)
@@ -120,5 +118,88 @@ struct ViewerView: View {
         .help("\(label) (\(key))")
         .accessibilityLabel(label)
         .accessibilityHidden(!enabled)
+    }
+}
+
+/// The heart, the collection menu and, for an online item, the save state.
+private struct ViewerLibraryActions: View {
+    let item: ViewerItem
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let wallpaper = model.libraryWallpaper(for: item)
+        HStack(spacing: 10) {
+            if case .online(let remote) = item.content {
+                saveState(remote: remote, isSaved: wallpaper != nil)
+            }
+            FavoriteButton(isFavorite: wallpaper?.isFavorite ?? false) { model.toggleFavorite(item) }
+                .disabled(isDownloading)
+            if let collections = model.store?.collections, !collections.isEmpty {
+                Menu {
+                    ForEach(collections) { collection in
+                        if let id = collection.id {
+                            Button(collection.name) { model.add(item, toCollection: id) }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "rectangle.stack.badge.plus")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(.rect)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .disabled(isDownloading)
+                .help("Add to Collection")
+                .accessibilityLabel("Add to Collection")
+            }
+        }
+    }
+
+    private var isDownloading: Bool {
+        guard case .online(let remote) = item.content else { return false }
+        return model.downloads?.states[remote.id]?.progress != nil
+    }
+
+    @ViewBuilder
+    private func saveState(remote: RemoteWallpaper, isSaved: Bool) -> some View {
+        switch model.downloads?.states[remote.id] {
+        case .queued?, .downloading?:
+            ProgressView(value: model.downloads?.states[remote.id]?.progress ?? 0)
+                .progressViewStyle(.circular)
+                .controlSize(.small)
+                .frame(width: 32, height: 32)
+                .help("Saving to the library")
+                .accessibilityLabel("Saving to the library")
+        case .failed(let message)?:
+            Button("Try Again", systemImage: "arrow.clockwise") { model.save(item) }
+                .help(message)
+        case nil:
+            if isSaved {
+                Label("In Library", systemImage: "checkmark.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .font(.title2)
+                    .foregroundStyle(.green)
+                    .frame(width: 32, height: 32)
+                    .help("This wallpaper is in your library")
+                    .accessibilityLabel("In Library")
+            } else {
+                Button {
+                    model.save(item)
+                } label: {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("Save to Library (S)")
+                .accessibilityLabel("Save to Library")
+            }
+        }
     }
 }
